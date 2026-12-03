@@ -103,7 +103,7 @@ class MainActivity : AppCompatActivity() {
     private var selectedStampStyle = STAMP_STYLE_DUAL_BOX
     private var satelliteMap = true
     private lateinit var photoPreview: ImageView
-    private lateinit var emptyHint: TextView
+    private lateinit var emptyHint: View
     private lateinit var stampPreview1: View
     private lateinit var stampPreview2: View
     private lateinit var stampStyleTabLayout: TabLayout
