@@ -24,4 +24,21 @@
 
     <!-- Button disabled fill -->
     <color name="btn_disabled_fill">#232833</color>
+
+    <!-- Modern UI & Bucket Card Colors -->
+    <color name="bucket_card_bg">#131824</color>
+    <color name="bucket_card_stroke">#1F273B</color>
+    <color name="bucket_header_bg">#181F2E</color>
+    <color name="accent_green">#00E676</color>
+    <color name="accent_cyan">#00E5FF</color>
+    <color name="accent_purple">#B388FF</color>
+    <color name="glass_bg">#D9111622</color>
+    <color name="glass_stroke">#334A6B</color>
+    <color name="pill_active_bg">#1D64B5</color>
+    <color name="pill_inactive_bg">#131826</color>
+
+    <color name="switch_track_tint_on">#2D9CFF</color>
+    <color name="switch_track_tint_off">#242D40</color>
+    <color name="switch_thumb_on">#FFFFFF</color>
+    <color name="switch_thumb_off">#8B94A7</color>
 </resources>

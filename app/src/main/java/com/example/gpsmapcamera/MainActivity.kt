@@ -117,7 +117,7 @@ class MainActivity : AppCompatActivity() {
     private var addressLine = "Abbas Khan, Pahore, Sindh , Pakistan"
     private var mapMarker: Marker? = null
     private var mapView: MapView? = null
-    private var optionsDialog: AlertDialog? = null
+    private var optionsDialog: android.app.Dialog? = null
     private var geocodeJob: Job? = null
     private var mapAttribution = ""
     private data class PlaceHit(val label: String, val lat: Double, val lon: Double)
@@ -148,6 +148,15 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        // Edge-to-edge immersive display
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(false)
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+        }
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        window.navigationBarColor = android.graphics.Color.parseColor("#0B0D12")
         photoPreview = findViewById(R.id.photoPreview)
         emptyHint = findViewById(R.id.emptyHint)
         stampPreview1 = findViewById(R.id.stampPreview1)
@@ -355,22 +364,37 @@ class MainActivity : AppCompatActivity() {
             override fun onStartTrackingTouch(seekBar: SeekBar?) {}
             override fun onStopTrackingTouch(seekBar: SeekBar?) {}
         })
-        val colorSpinner = dialogView.findViewById<Spinner>(R.id.stampFontColor)
-        val colors = listOf("White", "Yellow", "Cyan", "Green", "Orange", "Pink")
-        colorSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, colors)
-        colorSpinner.setSelection(listOf(Color.WHITE, Color.YELLOW, Color.CYAN, Color.GREEN, 0xFFFFA500.toInt(), Color.MAGENTA).indexOf(stampFontColor).coerceAtLeast(0))
-        colorSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onNothingSelected(parent: AdapterView<*>?) {}
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                stampFontColor = listOf(Color.WHITE, Color.YELLOW, Color.CYAN, Color.GREEN, 0xFFFFA500.toInt(), Color.MAGENTA)[position]
+        // Modern circle color swatches
+        val colorSwatchIds = listOf(R.id.colorWhite, R.id.colorYellow, R.id.colorCyan, R.id.colorGreen, R.id.colorOrange, R.id.colorPink)
+        val colorValues = listOf(Color.WHITE, Color.YELLOW, Color.CYAN, Color.GREEN, 0xFFFFA500.toInt(), Color.MAGENTA)
+        fun updateSwatchSelection() {
+            val selectedIndex = colorValues.indexOf(stampFontColor).coerceAtLeast(0)
+            colorSwatchIds.forEachIndexed { i, id ->
+                val swatch = dialogView.findViewById<View>(id)
+                swatch?.background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(colorValues[i])
+                    if (i == selectedIndex) {
+                        setStroke((2.5f * resources.displayMetrics.density).toInt(), Color.WHITE)
+                    } else {
+                        setStroke((1.5f * resources.displayMetrics.density).toInt(), Color.argb(40, 255, 255, 255))
+                    }
+                }
             }
         }
-        dialogView.findViewById<CheckBox>(R.id.showAddressLine).isChecked = showAddressLine
-        dialogView.findViewById<CheckBox>(R.id.showCoordinates).isChecked = showCoordinates
-        dialogView.findViewById<CheckBox>(R.id.showDateTime).isChecked = showDateTime
-        dialogView.findViewById<CheckBox>(R.id.showAddressLine).setOnCheckedChangeListener { _, checked -> showAddressLine = checked }
-        dialogView.findViewById<CheckBox>(R.id.showCoordinates).setOnCheckedChangeListener { _, checked -> showCoordinates = checked }
-        dialogView.findViewById<CheckBox>(R.id.showDateTime).setOnCheckedChangeListener { _, checked -> showDateTime = checked }
+        colorSwatchIds.forEachIndexed { i, id ->
+            dialogView.findViewById<View>(id)?.setOnClickListener {
+                stampFontColor = colorValues[i]
+                updateSwatchSelection()
+            }
+        }
+        updateSwatchSelection()
+        dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.showAddressLine).isChecked = showAddressLine
+        dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.showCoordinates).isChecked = showCoordinates
+        dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.showDateTime).isChecked = showDateTime
+        dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.showAddressLine).setOnCheckedChangeListener { _, checked -> showAddressLine = checked }
+        dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.showCoordinates).setOnCheckedChangeListener { _, checked -> showCoordinates = checked }
+        dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.showDateTime).setOnCheckedChangeListener { _, checked -> showDateTime = checked }
 
         val dateSummary = dialogView.findViewById<TextView>(R.id.dateTimeSummary)
         val locationSummary = dialogView.findViewById<TextView>(R.id.locationSummary)
@@ -404,31 +428,35 @@ class MainActivity : AppCompatActivity() {
                 requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 900)
             } else fetchGpsLocation()
         }
-        dialogView.findViewById<CheckBox>(R.id.useCurrentTime).setOnCheckedChangeListener { _, checked ->
+        dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.useCurrentTime).setOnCheckedChangeListener { _, checked ->
             if (checked) { chosenDate = Calendar.getInstance(); refreshDate() }
         }
         dialogView.findViewById<Button>(R.id.pickDateButton).setOnClickListener {
             val c = chosenDate
             DatePickerDialog(this, { _, y, m, d ->
-                chosenDate.set(y, m, d); dialogView.findViewById<CheckBox>(R.id.useCurrentTime).isChecked = false; refreshDate()
+                chosenDate.set(y, m, d); dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.useCurrentTime).isChecked = false; refreshDate()
             }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show()
         }
         dialogView.findViewById<Button>(R.id.pickTimeButton).setOnClickListener {
             val c = chosenDate
             TimePickerDialog(this, { _, h, min ->
                 chosenDate.set(Calendar.HOUR_OF_DAY, h); chosenDate.set(Calendar.MINUTE, min)
-                dialogView.findViewById<CheckBox>(R.id.useCurrentTime).isChecked = false; refreshDate()
+                dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.useCurrentTime).isChecked = false; refreshDate()
             }, c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE), false).show()
         }
-        optionsDialog = AlertDialog.Builder(this).setTitle("Stamp options").setView(dialogView)
-            .setNegativeButton("Cancel", null).create()
+        val bottomSheet = com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.Theme_GpsMapCamera_BottomSheet)
+        bottomSheet.setContentView(dialogView)
+        bottomSheet.behavior.peekHeight = (resources.displayMetrics.heightPixels * 0.85).toInt()
+        bottomSheet.behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+        bottomSheet.behavior.skipCollapsed = true
+        optionsDialog = bottomSheet
         dialogView.findViewById<Button>(R.id.applyOptionsButton).setOnClickListener {
             buildStampText()
             updateStampViews()
             optionsDialog?.dismiss()
             fetchMapSnapshot(chosenLat, chosenLon)
         }
-        optionsDialog?.show()
+        bottomSheet.show()
     }
 
     private fun addMapMarker(widget: MapView, lat: Double, lon: Double) {

@@ -1,0 +1,1929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GPS Map Camera - Modern UI Preview & Design Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #080A0F;
+      --bg-surface: #10141F;
+      --bg-elevated: #161C2C;
+      --bg-card: #141A29;
+      --border-subtle: #1F283D;
+      --border-glow: #2D9CFF44;
+      --accent-blue: #2D9CFF;
+      --accent-blue-bright: #52B5FF;
+      --accent-amber: #FFB300;
+      --accent-amber-glow: rgba(255, 179, 0, 0.35);
+      --accent-green: #00E676;
+      --accent-purple: #B388FF;
+      --text-bright: #F5F7FA;
+      --text-muted: #94A3B8;
+      --text-faint: #64748B;
+      --phone-w: 390px;
+      --phone-h: 820px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #151C2E 0%, var(--bg-deep) 70%);
+      color: var(--text-bright);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Top Studio Bar */
+    header.studio-header {
+      background: rgba(14, 18, 28, 0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .studio-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .studio-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #FFB300 0%, #FF6D00 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 16px rgba(255, 145, 0, 0.4);
+    }
+
+    .studio-logo svg {
+      width: 24px;
+      height: 24px;
+      fill: #fff;
+    }
+
+    .studio-title h1 {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .studio-title p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      background: rgba(45, 156, 255, 0.12);
+      border: 1px solid rgba(45, 156, 255, 0.3);
+      color: var(--accent-blue-bright);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .pill-badge .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: 0 0 8px var(--accent-green);
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      display: flex;
+      max-width: 1440px;
+      margin: 0 auto;
+      width: 100%;
+      padding: 24px;
+      gap: 32px;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    /* Phone Simulator Container */
+    .simulator-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      position: sticky;
+      top: 90px;
+    }
+
+    .device-frame {
+      width: var(--phone-w);
+      height: var(--phone-h);
+      background: #000;
+      border-radius: 50px;
+      padding: 12px;
+      box-shadow: 
+        0 0 0 4px #293042,
+        0 0 0 6px #1A1F2C,
+        0 25px 60px -15px rgba(0,0,0,0.8),
+        0 0 50px rgba(45, 156, 255, 0.15);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Notch / Dynamic Island */
+    .dynamic-island {
+      width: 110px;
+      height: 28px;
+      background: #000;
+      border-radius: 20px;
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+    }
+
+    .dynamic-island .lens {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #111a2e;
+      border: 1px solid #1f2a40;
+    }
+
+    /* Screen Inner */
+    .screen-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 38px;
+      background: linear-gradient(180deg, #0B0E16 0%, #06080D 100%);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Android Status Bar */
+    .status-bar {
+      height: 38px;
+      padding: 8px 24px 0 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: #E2E8F0;
+      z-index: 20;
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Modern App Top Bar */
+    .app-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 18px 12px 18px;
+      z-index: 20;
+    }
+
+    .app-brand-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .app-brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #FFB300 0%, #FF8F00 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 10px rgba(255, 179, 0, 0.3);
+    }
+
+    .app-brand-icon svg {
+      width: 18px;
+      height: 18px;
+      fill: #fff;
+    }
+
+    .app-brand-text h2 {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.1;
+    }
+
+    .app-brand-text p {
+      font-size: 10px;
+      color: var(--accent-blue-bright);
+      font-weight: 600;
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-pill-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #E2E8F0;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .icon-pill-btn:hover {
+      background: rgba(45, 156, 255, 0.2);
+      border-color: var(--accent-blue);
+      color: var(--accent-blue-bright);
+    }
+
+    .icon-pill-btn.active {
+      background: var(--accent-blue);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(45, 156, 255, 0.5);
+    }
+
+    /* Camera Viewfinder / Preview Card */
+    .viewfinder-card {
+      flex: 1;
+      margin: 0 14px 10px 14px;
+      border-radius: 24px;
+      background: #0A0D14;
+      border: 1px solid rgba(255,255,255,0.1);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      box-shadow: inset 0 0 40px rgba(0,0,0,0.6);
+    }
+
+    .viewfinder-image {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: opacity 0.3s;
+    }
+
+    /* Grid lines (rule of thirds) */
+    .grid-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-rows: 1fr 1fr 1fr;
+      border: 1px solid rgba(255,255,255,0.06);
+      transition: opacity 0.3s;
+    }
+
+    .grid-overlay div {
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    /* Crosshair Center */
+    .crosshair {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 44px;
+      height: 44px;
+      pointer-events: none;
+      opacity: 0.6;
+    }
+
+    .crosshair::before, .crosshair::after {
+      content: '';
+      position: absolute;
+      background: rgba(255,255,255,0.5);
+    }
+    .crosshair::before { top: 21px; left: 0; width: 44px; height: 2px; }
+    .crosshair::after { left: 21px; top: 0; width: 2px; height: 44px; }
+
+    /* Top Floating Sensor Badges */
+    .sensor-hud {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-chip {
+      background: rgba(0,0,0,0.65);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 14px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: #fff;
+    }
+
+    .hud-chip.gps-active .hud-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: 0 0 6px var(--accent-green);
+    }
+
+    /* Floating Stamp Overlays in Viewfinder */
+    .stamp-container {
+      position: relative;
+      z-index: 15;
+      width: 100%;
+    }
+
+    /* Style 1: Dual Box */
+    .stamp-style-1 {
+      padding: 12px;
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .stamp-map-box {
+      width: 88px;
+      height: 88px;
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      background: #111;
+      border: 1px solid rgba(255,255,255,0.15);
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+    }
+
+    .stamp-map-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .stamp-map-pin {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 20px;
+      height: 20px;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
+    }
+
+    .stamp-map-credit {
+      position: absolute;
+      bottom: 4px;
+      left: 6px;
+      font-size: 7.5px;
+      font-weight: 700;
+      color: #fff;
+      text-shadow: 0 1px 3px #000;
+    }
+
+    .stamp-right-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0;
+    }
+
+    .stamp-badge-pill {
+      background: rgba(0,0,0,0.8);
+      border-radius: 8px 8px 0 0;
+      padding: 3px 8px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 9px;
+      font-weight: 600;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-bottom: none;
+    }
+
+    .stamp-badge-pill .icon {
+      width: 11px;
+      height: 11px;
+      background: #FFB300;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stamp-info-card {
+      width: 100%;
+      background: rgba(10, 14, 22, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px 0 12px 12px;
+      padding: 8px 10px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+    }
+
+    .stamp-title-line {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stamp-addr-line {
+      font-size: 10px;
+      color: #E2E8F0;
+      line-height: 1.3;
+      margin-bottom: 4px;
+    }
+
+    .stamp-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 9.5px;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      padding-top: 3px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .stamp-meta-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Style 2: Bottom Band (Full Width) */
+    .stamp-style-2 {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .band-badge {
+      align-self: flex-end;
+      background: rgba(0,0,0,0.75);
+      padding: 4px 10px;
+      border-radius: 8px 0 0 0;
+      font-size: 9.5px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .band-main {
+      background: rgba(0,0,0,0.68);
+      backdrop-filter: blur(10px);
+      display: flex;
+      padding: 6px;
+      gap: 8px;
+      align-items: center;
+      border-top: 1px solid rgba(255,255,255,0.15);
+    }
+
+    .band-map {
+      width: 78px;
+      height: 78px;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .band-map img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .band-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .band-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .band-address {
+      font-size: 9.5px;
+      color: #CBD5E1;
+      line-height: 1.25;
+      margin-bottom: 3px;
+    }
+
+    .band-meta {
+      font-size: 9px;
+      color: #94A3B8;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Floating Style Switcher Chips inside Preview */
+    .style-pill-bar {
+      margin: 0 14px 10px 14px;
+      background: rgba(22, 28, 44, 0.7);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 4px;
+      display: flex;
+      gap: 4px;
+    }
+
+    .style-pill-tab {
+      flex: 1;
+      text-align: center;
+      padding: 7px 4px;
+      border-radius: 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .style-pill-tab.active {
+      background: linear-gradient(135deg, #2D9CFF 0%, #1570D0 100%);
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(45, 156, 255, 0.35);
+    }
+
+    /* Bottom Action Controls */
+    .bottom-controls-bar {
+      background: rgba(14, 18, 28, 0.95);
+      backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border-subtle);
+      padding: 12px 20px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .shutter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+    }
+
+    .aux-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .aux-circle {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #1B2233;
+      border: 1px solid #2B354F;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #E2E8F0;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .aux-circle.has-badge::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-amber);
+      border: 2px solid #000;
+    }
+
+    .aux-btn:hover .aux-circle {
+      border-color: var(--accent-blue);
+      color: var(--accent-blue-bright);
+      transform: scale(1.05);
+    }
+
+    /* Shutter Button (Glowing Double Ring) */
+    .shutter-btn {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: #fff;
+      border: 4px solid #0E121C;
+      box-shadow: 0 0 0 3px #fff, 0 6px 20px rgba(45, 156, 255, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .shutter-btn:active {
+      transform: scale(0.92);
+      box-shadow: 0 0 0 3px var(--accent-blue-bright);
+    }
+
+    .shutter-inner {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2D9CFF 0%, #1265C4 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .shutter-inner svg {
+      width: 26px;
+      height: 26px;
+      fill: #fff;
+    }
+
+    .save-action-btn {
+      width: 100%;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #FFB300 0%, #FF8F00 100%);
+      border: none;
+      color: #1A1200;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(255, 179, 0, 0.35);
+      transition: all 0.2s;
+    }
+
+    .save-action-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    /* RIGHT SIDE: MODERNIZED BUCKETS CONFIGURATION STUDIO */
+    .studio-panel {
+      flex: 1;
+      max-width: 680px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 16px;
+    }
+
+    .panel-header-title h2 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .panel-header-title p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* Bucket Card Styles */
+    .bucket-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: all 0.25s ease;
+    }
+
+    .bucket-card:hover {
+      border-color: rgba(45, 156, 255, 0.4);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+    }
+
+    .bucket-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .bucket-title-grp {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .bucket-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: rgba(45, 156, 255, 0.12);
+      color: var(--accent-blue-bright);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+    }
+
+    .bucket-icon.amber {
+      background: rgba(255, 179, 0, 0.12);
+      color: var(--accent-amber);
+    }
+
+    .bucket-icon.green {
+      background: rgba(0, 230, 118, 0.12);
+      color: var(--accent-green);
+    }
+
+    .bucket-icon.purple {
+      background: rgba(179, 136, 255, 0.12);
+      color: var(--accent-purple);
+    }
+
+    .bucket-head-text h3 {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-bright);
+    }
+
+    .bucket-head-text span {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .bucket-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.06);
+      color: var(--text-muted);
+    }
+
+    /* Modern Control Elements */
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .control-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-bright);
+    }
+
+    .control-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    /* Modern iOS/Android Toggle Switch */
+    .switch-wrap {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+    }
+
+    .switch-wrap input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .switch-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #242D40;
+      border-radius: 24px;
+      transition: .25s;
+    }
+
+    .switch-slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      border-radius: 50%;
+      transition: .25s;
+    }
+
+    input:checked + .switch-slider {
+      background-color: var(--accent-blue);
+    }
+
+    input:checked + .switch-slider:before {
+      transform: translateX(20px);
+    }
+
+    /* Segmented Pill Group */
+    .segmented-group {
+      display: flex;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+
+    .seg-btn.active {
+      background: var(--bg-elevated);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    /* Color Swatches */
+    .swatches-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .swatch.selected {
+      border-color: #fff;
+      transform: scale(1.15);
+      box-shadow: 0 0 12px currentColor;
+    }
+
+    /* Range Sliders */
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .slider-row input[type=range] {
+      flex: 1;
+      accent-color: var(--accent-blue);
+      height: 5px;
+      border-radius: 3px;
+      background: #242D40;
+    }
+
+    .slider-val-badge {
+      min-width: 54px;
+      text-align: right;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--accent-blue-bright);
+      font-weight: 600;
+    }
+
+    /* Interactive Inputs */
+    .modern-input {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 10px 14px;
+      color: #fff;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s;
+      font-family: inherit;
+    }
+
+    .modern-input:focus {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 2px rgba(45, 156, 255, 0.2);
+    }
+
+    /* Sample photo thumbnails row */
+    .sample-photos-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .photo-thumb {
+      width: 56px;
+      height: 56px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .photo-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .photo-thumb.active {
+      border-color: var(--accent-blue-bright);
+      box-shadow: 0 0 10px var(--accent-blue);
+    }
+
+    /* Old vs New toggle pill */
+    .mode-switch-bar {
+      display: flex;
+      align-items: center;
+      background: #0E131E;
+      border: 1px solid var(--border-subtle);
+      border-radius: 100px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .mode-switch-btn {
+      padding: 6px 14px;
+      border-radius: 100px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mode-switch-btn.active {
+      background: var(--accent-blue);
+      color: #fff;
+    }
+
+    /* Toast Notification */
+    .toast-popup {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #1E293B;
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 30px;
+      border: 1px solid var(--accent-green);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 999;
+      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .toast-popup.visible {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Studio Header -->
+  <header class="studio-header">
+    <div class="studio-brand">
+      <div class="studio-logo">
+        <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+      </div>
+      <div class="studio-title">
+        <h1>GPS Map Camera Pro</h1>
+        <p>Interactive Design System &amp; Bucket Architecture Preview</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div class="pill-badge">
+        <span class="dot"></span>
+        <span>Live Interactive Simulator</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+
+    <!-- LEFT: PHONE SIMULATOR -->
+    <div class="simulator-wrap">
+      <div class="device-frame">
+
+        <!-- Dynamic Island / Punch Hole -->
+        <div class="dynamic-island">
+          <div class="lens"></div>
+          <div style="width: 7px; height: 7px; border-radius: 50%; background: #00E676;"></div>
+        </div>
+
+        <div class="screen-inner">
+
+          <!-- Android Status Bar -->
+          <div class="status-bar">
+            <span id="statusBarTime">10:16</span>
+            <div class="status-icons">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c-4.97 0-9 4.03-9 9 0 2.12.74 4.07 1.97 5.61L12 22l7.03-4.39C20.26 16.07 21 14.12 21 12c0-4.97-4.03-9-9-9z"/></svg>
+              <span>5G</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></svg>
+            </div>
+          </div>
+
+          <!-- App Top Glass Header -->
+          <div class="app-top-bar">
+            <div class="app-brand-chip">
+              <div class="app-brand-icon">
+                <svg viewBox="0 0 24 24"><path d="M12 9c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3zm0-7c-2.76 0-5 2.24-5 5 0 .65.13 1.26.36 1.83L4.1 12.1c-.69.96-.1 2.31 1.08 2.45l5.22.61.9 5.25c.2 1.18 1.58 1.71 2.52 1l6.73-5.07c.54-.41.87-1.04.87-1.72 0-2.76-2.24-5-5-5-.65 0-1.26.13-1.83.36L12 2z"/></svg>
+              </div>
+              <div class="app-brand-text">
+                <h2>GPS Map Camera</h2>
+                <p id="appGpsStatus">GPS Locked • ±3.2m</p>
+              </div>
+            </div>
+
+            <div class="top-controls">
+              <button class="icon-pill-btn" id="btnToggleGrid" title="Toggle Grid Overlay">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
+              </button>
+              <button class="icon-pill-btn" id="btnToggleFlash" title="Camera Flash">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Viewfinder Photo Area -->
+          <div class="viewfinder-card" id="viewfinderCard">
+            <!-- Background Photo -->
+            <img src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&q=80" alt="Camera view" class="viewfinder-image" id="previewImg">
+
+            <!-- Rule of Thirds Grid -->
+            <div class="grid-overlay" id="gridOverlay">
+              <div></div><div></div><div></div>
+              <div></div><div></div><div></div>
+              <div></div><div></div><div></div>
+            </div>
+
+            <!-- Alignment Crosshair -->
+            <div class="crosshair"></div>
+
+            <!-- Top HUD Chips -->
+            <div class="sensor-hud">
+              <div class="hud-chip gps-active">
+                <span class="hud-dot"></span>
+                <span id="hudCoords">26.4119°N, 67.8642°E</span>
+              </div>
+              <div class="hud-chip" id="hudCompassChip">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+                <span id="hudHeading">142° SE</span>
+              </div>
+            </div>
+
+            <!-- STAMP OVERLAY -->
+            <div class="stamp-container" id="stampOverlayWrap">
+
+              <!-- Style 1: Dual Box -->
+              <div class="stamp-style-1" id="stampViewStyle1">
+                <!-- Map Thumbnail -->
+                <div class="stamp-map-box" id="stampMapBox1">
+                  <img src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/16/27530/43468.jpg" alt="Map satellite" class="stamp-map-img" id="stampMapImg1" onerror="this.src='https://images.unsplash.com/photo-1524661135-423995f22d0b?w=200&q=80'">
+                  <svg class="stamp-map-pin" viewBox="0 0 24 24" fill="#E53935"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+                  <span class="stamp-map-credit">Esri Maxar</span>
+                </div>
+
+                <!-- Right Info Box -->
+                <div class="stamp-right-wrap">
+                  <div class="stamp-badge-pill" id="stampBadgePill">
+                    <span class="icon">
+                      <svg width="8" height="8" viewBox="0 0 24 24" fill="#fff"><path d="M12 2L4 7v10l8 5 8-5V7z"/></svg>
+                    </span>
+                    <span>GPS Map Camera</span>
+                  </div>
+
+                  <div class="stamp-info-card" id="stampCard">
+                    <div class="stamp-title-line" id="stampTitleText">Sehwān, Sindh, Pakistan 🇵🇰</div>
+                    <div class="stamp-addr-line" id="stampAddrText">Cv67+jgc, Hyderabad Rd, Sehwān, Jamshoro</div>
+                    <div class="stamp-meta-row" id="stampMetaRow">
+                      <div class="stamp-meta-item" id="stampCoordsText">Lat 26.411997° Long 67.864260°</div>
+                      <div class="stamp-meta-item" id="stampDateText">Wednesday, 20/05/2026 10:16 AM GMT +05:00</div>
+                      <div class="stamp-meta-item" id="stampAltText" style="color: var(--accent-green);">Elev: 38.4m</div>
+                      <div class="stamp-meta-item" id="stampNoteText" style="color: var(--accent-amber);">Project: Field Inspection</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Style 2: Bottom Band (Initially hidden) -->
+              <div class="stamp-style-2" id="stampViewStyle2" style="display: none;">
+                <div class="band-badge">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="#FFB300"><path d="M12 2L4 7v10l8 5 8-5V7z"/></svg>
+                  <span>GPS Map Camera</span>
+                </div>
+                <div class="band-main">
+                  <div class="band-map">
+                    <img src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/16/27530/43468.jpg" alt="Map" id="stampMapImg2" onerror="this.src='https://images.unsplash.com/photo-1524661135-423995f22d0b?w=200&q=80'">
+                    <svg style="position: absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:18px; height:18px;" viewBox="0 0 24 24" fill="#E53935"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+                  </div>
+                  <div class="band-info">
+                    <div class="band-title" id="bandTitleText">Sehwān, Sindh, Pakistan 🇵🇰</div>
+                    <div class="band-address" id="bandAddrText">Cv67+jgc, Hyderabad Rd, Sehwān, Jamshoro, Sindh</div>
+                    <div class="band-meta" id="bandMetaText">Lat 26.411997° Long 67.864260° • 20/05/2026 10:16 AM • Elev: 38m</div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Floating Style Pills inside Screen -->
+          <div class="style-pill-bar">
+            <div class="style-pill-tab active" data-style="0">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="11" width="7" height="9" rx="2"/><rect x="12" y="7" width="9" height="13" rx="2"/></svg>
+              <span>Dual Box</span>
+            </div>
+            <div class="style-pill-tab" data-style="1">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="13" width="18" height="7" rx="1"/></svg>
+              <span>Bottom Band</span>
+            </div>
+            <div class="style-pill-tab" data-style="2">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="8"/></svg>
+              <span>Minimal</span>
+            </div>
+          </div>
+
+          <!-- Bottom Camera Action Dock -->
+          <div class="bottom-controls-bar">
+            <div class="shutter-row">
+              <!-- Gallery Pick Button -->
+              <button class="aux-btn" id="btnGallery" title="Choose photo from gallery">
+                <div class="aux-circle">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+                </div>
+                <span>Gallery</span>
+              </button>
+
+              <!-- Central Camera Shutter -->
+              <button class="shutter-btn" id="btnShutter" title="Capture Geotagged Photo">
+                <div class="shutter-inner">
+                  <svg viewBox="0 0 24 24"><path d="M12 15.2a3.2 3.2 0 100-6.4 3.2 3.2 0 000 6.4z"/><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
+                </div>
+              </button>
+
+              <!-- Stamp Options Button -->
+              <button class="aux-btn" id="btnConfigure" title="Configure Stamp Buckets">
+                <div class="aux-circle has-badge">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg>
+                </div>
+                <span>Options</span>
+              </button>
+            </div>
+
+            <button class="save-action-btn" id="btnSavePhoto">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/></svg>
+              <span>Save Stamped Photo</span>
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Quick sample photo selector -->
+      <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
+        <span style="font-size: 11px; color: var(--text-muted); font-weight: 600;">Choose Sample Scene:</span>
+        <div class="sample-photos-row">
+          <div class="photo-thumb active" data-img="https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&q=80">
+            <img src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=100&q=80" alt="Mountain">
+          </div>
+          <div class="photo-thumb" data-img="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=800&q=80">
+            <img src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=100&q=80" alt="Architecture">
+          </div>
+          <div class="photo-thumb" data-img="https://images.unsplash.com/photo-1541888946425-d0fbb186c5f7?w=800&q=80">
+            <img src="https://images.unsplash.com/photo-1541888946425-d0fbb186c5f7?w=100&q=80" alt="Construction">
+          </div>
+          <div class="photo-thumb" data-img="https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?w=800&q=80">
+            <img src="https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?w=100&q=80" alt="Field">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: ORGANIZED BUCKETS CONTROL STUDIO -->
+    <div class="studio-panel">
+
+      <div class="panel-header">
+        <div class="panel-header-title">
+          <h2>
+            <span>Modernized Option Buckets</span>
+          </h2>
+          <p>Categorized controls organized by functional buckets for a clean, clutter-free UX</p>
+        </div>
+        <div class="pill-badge" style="background: rgba(0, 230, 118, 0.12); color: var(--accent-green); border-color: rgba(0, 230, 118, 0.3);">
+          Auto-Sync Enabled
+        </div>
+      </div>
+
+      <!-- ================= BUCKET 1: LOCATION & GEOTAG ================= -->
+      <div class="bucket-card">
+        <div class="bucket-head">
+          <div class="bucket-title-grp">
+            <div class="bucket-icon">📍</div>
+            <div class="bucket-head-text">
+              <h3>Bucket 1: Location &amp; Geodata</h3>
+              <span>Place name, address parsing &amp; map satellite sync</span>
+            </div>
+          </div>
+          <span class="bucket-tag">Core</span>
+        </div>
+
+        <!-- Custom Title Input -->
+        <div>
+          <label class="control-label" style="font-size: 12px; margin-bottom: 6px; display:block;">Location Title / Region</label>
+          <input type="text" class="modern-input" id="inpTitle" value="Sehwān, Sindh, Pakistan 🇵🇰">
+        </div>
+
+        <!-- Custom Address Input -->
+        <div>
+          <label class="control-label" style="font-size: 12px; margin-bottom: 6px; display:block;">Detailed Street / Road Address</label>
+          <input type="text" class="modern-input" id="inpAddress" value="Cv67+jgc, Hyderabad Rd, Sehwān, Jamshoro">
+        </div>
+
+        <div class="control-row">
+          <div>
+            <div class="control-label">Show Detailed Address</div>
+            <div class="control-sub">Display street / plus code on stamp overlay</div>
+          </div>
+          <label class="switch-wrap">
+            <input type="checkbox" id="chkShowAddress" checked>
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        <div class="control-row">
+          <div>
+            <div class="control-label">Show Altitude &amp; Elevation</div>
+            <div class="control-sub">Append barometric / GPS elevation (e.g. Elev: 38m)</div>
+          </div>
+          <label class="switch-wrap">
+            <input type="checkbox" id="chkShowAltitude" checked>
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- ================= BUCKET 2: COORDINATES & NAVIGATION ================= -->
+      <div class="bucket-card">
+        <div class="bucket-head">
+          <div class="bucket-title-grp">
+            <div class="bucket-icon green">🧭</div>
+            <div class="bucket-head-text">
+              <h3>Bucket 2: Coordinates &amp; Compass</h3>
+              <span>Precision latitude, longitude formats and sensor heading</span>
+            </div>
+          </div>
+          <span class="bucket-tag">Survey</span>
+        </div>
+
+        <div class="control-row">
+          <div>
+            <div class="control-label">Show Coordinates on Stamp</div>
+            <div class="control-sub">Embed geolocation text</div>
+          </div>
+          <label class="switch-wrap">
+            <input type="checkbox" id="chkShowCoords" checked>
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        <!-- Coordinate Format Picker -->
+        <div>
+          <div class="control-label" style="font-size: 12px; margin-bottom: 6px;">Coordinate Display Format</div>
+          <div class="segmented-group">
+            <button class="seg-btn active" data-coord="dd">Decimal (DD)</button>
+            <button class="seg-btn" data-coord="dms">DMS (Deg/Min/Sec)</button>
+            <button class="seg-btn" data-coord="plus">Plus Code</button>
+            <button class="seg-btn" data-coord="utm">UTM Grid</button>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <div>
+            <div class="control-label">Compass Heading Sensor</div>
+            <div class="control-sub">Show live azimuth bearing (e.g. 142° SE)</div>
+          </div>
+          <label class="switch-wrap">
+            <input type="checkbox" id="chkShowCompass" checked>
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- ================= BUCKET 3: DATE, TIME & TIMEZONE ================= -->
+      <div class="bucket-card">
+        <div class="bucket-head">
+          <div class="bucket-title-grp">
+            <div class="bucket-icon amber">📅</div>
+            <div class="bucket-head-text">
+              <h3>Bucket 3: Date, Time &amp; Timezone</h3>
+              <span>Timestamp synchronization &amp; formatting</span>
+            </div>
+          </div>
+          <span class="bucket-tag">Clock</span>
+        </div>
+
+        <div class="control-row">
+          <div>
+            <div class="control-label">Live System Clock Sync</div>
+            <div class="control-sub">Automatically use current real-world timestamp</div>
+          </div>
+          <label class="switch-wrap">
+            <input type="checkbox" id="chkCurrentTime" checked>
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        <div class="control-row">
+          <div>
+            <div class="control-label">Show Date &amp; Time on Stamp</div>
+            <div class="control-sub">Toggle timestamp visibility</div>
+          </div>
+          <label class="switch-wrap">
+            <input type="checkbox" id="chkShowDate" checked>
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        <!-- Time format -->
+        <div>
+          <div class="control-label" style="font-size: 12px; margin-bottom: 6px;">Time Format</div>
+          <div class="segmented-group">
+            <button class="seg-btn active" data-timeformat="12h">12-Hour (AM/PM)</button>
+            <button class="seg-btn" data-timeformat="24h">24-Hour (Military)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= BUCKET 4: FIELD NOTES & WATERMARKS ================= -->
+      <div class="bucket-card">
+        <div class="bucket-head">
+          <div class="bucket-title-grp">
+            <div class="bucket-icon purple">📝</div>
+            <div class="bucket-head-text">
+              <h3>Bucket 4: Notes, Weather &amp; Watermark</h3>
+              <span>Add project names, surveyor tags and environmental data</span>
+            </div>
+          </div>
+          <span class="bucket-tag">Pro</span>
+        </div>
+
+        <div>
+          <label class="control-label" style="font-size: 12px; margin-bottom: 6px; display:block;">Custom Project Note / Watermark</label>
+          <input type="text" class="modern-input" id="inpNote" value="Project: Field Inspection #42" placeholder="e.g. Site Survey, Inspector Name, Job ID">
+        </div>
+
+        <div class="control-row">
+          <div>
+            <div class="control-label">Show Project Note on Stamp</div>
+            <div class="control-sub">Displays custom tag with accent badge</div>
+          </div>
+          <label class="switch-wrap">
+            <input type="checkbox" id="chkShowNote" checked>
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        <div class="control-row">
+          <div>
+            <div class="control-label">Show App Lens Badge</div>
+            <div class="control-sub">Top-attached "GPS Map Camera" badge</div>
+          </div>
+          <label class="switch-wrap">
+            <input type="checkbox" id="chkShowBadge" checked>
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- ================= BUCKET 5: VISUAL STYLING & TYPOGRAPHY ================= -->
+      <div class="bucket-card">
+        <div class="bucket-head">
+          <div class="bucket-title-grp">
+            <div class="bucket-icon">🎨</div>
+            <div class="bucket-head-text">
+              <h3>Bucket 5: Visual Styling &amp; Typography</h3>
+              <span>Size adjustments, colors &amp; glassmorphism theme</span>
+            </div>
+          </div>
+          <span class="bucket-tag">Design</span>
+        </div>
+
+        <!-- Font size slider -->
+        <div>
+          <div class="control-row" style="margin-bottom: 6px;">
+            <span class="control-label">Font Scale</span>
+            <span class="slider-val-badge" id="fontSizeBadge">14 sp</span>
+          </div>
+          <div class="slider-row">
+            <input type="range" id="rngFontSize" min="12" max="22" value="14">
+          </div>
+        </div>
+
+        <!-- Map box size slider -->
+        <div>
+          <div class="control-row" style="margin-bottom: 6px;">
+            <span class="control-label">Mini-Map Thumbnail Size</span>
+            <span class="slider-val-badge" id="mapSizeBadge">88 dp</span>
+          </div>
+          <div class="slider-row">
+            <input type="range" id="rngMapSize" min="70" max="130" value="88">
+          </div>
+        </div>
+
+        <!-- Text color swatches -->
+        <div>
+          <div class="control-label" style="font-size: 12px; margin-bottom: 8px;">Stamp Accent Color</div>
+          <div class="swatches-row">
+            <div class="swatch selected" data-color="#FFFFFF" style="background: #FFFFFF;"></div>
+            <div class="swatch" data-color="#FFB300" style="background: #FFB300;"></div>
+            <div class="swatch" data-color="#00E5FF" style="background: #00E5FF;"></div>
+            <div class="swatch" data-color="#00E676" style="background: #00E676;"></div>
+            <div class="swatch" data-color="#FF5252" style="background: #FF5252;"></div>
+            <div class="swatch" data-color="#E040FB" style="background: #E040FB;"></div>
+          </div>
+        </div>
+
+        <!-- Background style -->
+        <div>
+          <div class="control-label" style="font-size: 12px; margin-bottom: 6px;">Stamp Background Theme</div>
+          <div class="segmented-group">
+            <button class="seg-btn active" data-theme="glass">Frosted Dark Glass</button>
+            <button class="seg-btn" data-theme="solid">Deep Solid (95%)</button>
+            <button class="seg-btn" data-theme="clear">High Clarity (40%)</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Interactive Toast Notification -->
+  <div class="toast-popup" id="toastNotice">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="#00E676"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+    <span id="toastMsg">Photo saved successfully!</span>
+  </div>
+
+  <script>
+    // State management
+    const state = {
+      title: "Sehwān, Sindh, Pakistan 🇵🇰",
+      address: "Cv67+jgc, Hyderabad Rd, Sehwān, Jamshoro",
+      lat: 26.411997,
+      lng: 67.864260,
+      elev: "38.4m",
+      heading: "142° SE",
+      note: "Project: Field Inspection #42",
+      showAddress: true,
+      showCoords: true,
+      showAltitude: true,
+      showCompass: true,
+      showDate: true,
+      showNote: true,
+      showBadge: true,
+      coordFormat: "dd",
+      timeFormat: "12h",
+      styleIndex: 0,
+      fontSize: 14,
+      mapSize: 88,
+      accentColor: "#FFFFFF",
+      bgTheme: "glass",
+      gridVisible: true
+    };
+
+    // DOM Elements
+    const dom = {
+      inpTitle: document.getElementById('inpTitle'),
+      inpAddress: document.getElementById('inpAddress'),
+      inpNote: document.getElementById('inpNote'),
+      chkShowAddress: document.getElementById('chkShowAddress'),
+      chkShowCoords: document.getElementById('chkShowCoords'),
+      chkShowAltitude: document.getElementById('chkShowAltitude'),
+      chkShowCompass: document.getElementById('chkShowCompass'),
+      chkShowDate: document.getElementById('chkShowDate'),
+      chkShowNote: document.getElementById('chkShowNote'),
+      chkShowBadge: document.getElementById('chkShowBadge'),
+      rngFontSize: document.getElementById('rngFontSize'),
+      fontSizeBadge: document.getElementById('fontSizeBadge'),
+      rngMapSize: document.getElementById('rngMapSize'),
+      mapSizeBadge: document.getElementById('mapSizeBadge'),
+      btnToggleGrid: document.getElementById('btnToggleGrid'),
+      gridOverlay: document.getElementById('gridOverlay'),
+      hudCompassChip: document.getElementById('hudCompassChip'),
+      stampViewStyle1: document.getElementById('stampViewStyle1'),
+      stampViewStyle2: document.getElementById('stampViewStyle2'),
+      stampTitleText: document.getElementById('stampTitleText'),
+      stampAddrText: document.getElementById('stampAddrText'),
+      stampCoordsText: document.getElementById('stampCoordsText'),
+      stampDateText: document.getElementById('stampDateText'),
+      stampAltText: document.getElementById('stampAltText'),
+      stampNoteText: document.getElementById('stampNoteText'),
+      stampBadgePill: document.getElementById('stampBadgePill'),
+      stampMapBox1: document.getElementById('stampMapBox1'),
+      stampCard: document.getElementById('stampCard'),
+      bandTitleText: document.getElementById('bandTitleText'),
+      bandAddrText: document.getElementById('bandAddrText'),
+      bandMetaText: document.getElementById('bandMetaText'),
+      previewImg: document.getElementById('previewImg'),
+      btnShutter: document.getElementById('btnShutter'),
+      btnSavePhoto: document.getElementById('btnSavePhoto'),
+      toastNotice: document.getElementById('toastNotice'),
+      toastMsg: document.getElementById('toastMsg')
+    };
+
+    function showToast(msg) {
+      dom.toastMsg.textContent = msg;
+      dom.toastNotice.classList.add('visible');
+      setTimeout(() => dom.toastNotice.classList.remove('visible'), 2400);
+    }
+
+    function formatCoords(lat, lng, format) {
+      if (format === 'dd') {
+        return `Lat ${lat.toFixed(6)}° Long ${lng.toFixed(6)}°`;
+      } else if (format === 'dms') {
+        return `26°24'43.2"N 67°51'51.3"E`;
+      } else if (format === 'plus') {
+        return `Plus Code: CV67+JGC`;
+      } else if (format === 'utm') {
+        return `42R 386789 2921543`;
+      }
+      return `Lat ${lat}° Long ${lng}°`;
+    }
+
+    function updateStamp() {
+      // Title
+      dom.stampTitleText.textContent = state.title;
+      dom.bandTitleText.textContent = state.title;
+
+      // Address
+      dom.stampAddrText.textContent = state.address;
+      dom.bandAddrText.textContent = state.address;
+      dom.stampAddrText.style.display = state.showAddress ? 'block' : 'none';
+      dom.bandAddrText.style.display = state.showAddress ? 'block' : 'none';
+
+      // Coordinates
+      const coordStr = formatCoords(state.lat, state.lng, state.coordFormat);
+      dom.stampCoordsText.textContent = coordStr;
+      dom.stampCoordsText.style.display = state.showCoords ? 'flex' : 'none';
+
+      // Date / Time
+      const now = new Date();
+      const timeStr = state.timeFormat === '12h' 
+        ? now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })
+        : now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+      const fullDate = `${now.toLocaleDateString('en-US', { weekday: 'long' })}, ${now.toLocaleDateString('en-GB')} ${timeStr} GMT +05:00`;
+      dom.stampDateText.textContent = fullDate;
+      dom.stampDateText.style.display = state.showDate ? 'flex' : 'none';
+
+      // Altitude
+      dom.stampAltText.textContent = `Elev: ${state.elev}`;
+      dom.stampAltText.style.display = state.showAltitude ? 'flex' : 'none';
+
+      // Project note
+      dom.stampNoteText.textContent = state.note;
+      dom.stampNoteText.style.display = (state.showNote && state.note.trim()) ? 'flex' : 'none';
+
+      // Badge
+      dom.stampBadgePill.style.display = state.showBadge ? 'flex' : 'none';
+
+      // Font size
+      dom.stampTitleText.style.fontSize = `${state.fontSize}px`;
+      dom.bandTitleText.style.fontSize = `${state.fontSize}px`;
+
+      // Map size
+      dom.stampMapBox1.style.width = `${state.mapSize}px`;
+      dom.stampMapBox1.style.height = `${state.mapSize}px`;
+
+      // Color
+      dom.stampTitleText.style.color = state.accentColor;
+      dom.bandTitleText.style.color = state.accentColor;
+
+      // Compass
+      dom.hudCompassChip.style.display = state.showCompass ? 'flex' : 'none';
+
+      // Bottom band meta line
+      let bandMeta = [];
+      if (state.showCoords) bandMeta.push(coordStr);
+      if (state.showDate) bandMeta.push(timeStr);
+      if (state.showAltitude) bandMeta.push(`Elev: ${state.elev}`);
+      if (state.showNote && state.note.trim()) bandMeta.push(state.note);
+      dom.bandMetaText.textContent = bandMeta.join(' • ');
+
+      // Background Theme
+      if (state.bgTheme === 'glass') {
+        dom.stampCard.style.background = 'rgba(10, 14, 22, 0.85)';
+        dom.stampCard.style.backdropFilter = 'blur(12px)';
+      } else if (state.bgTheme === 'solid') {
+        dom.stampCard.style.background = '#0B0F17';
+        dom.stampCard.style.backdropFilter = 'none';
+      } else if (state.bgTheme === 'clear') {
+        dom.stampCard.style.background = 'rgba(0, 0, 0, 0.45)';
+        dom.stampCard.style.backdropFilter = 'blur(6px)';
+      }
+    }
+
+    // Event listeners
+    dom.inpTitle.addEventListener('input', e => { state.title = e.target.value; updateStamp(); });
+    dom.inpAddress.addEventListener('input', e => { state.address = e.target.value; updateStamp(); });
+    dom.inpNote.addEventListener('input', e => { state.note = e.target.value; updateStamp(); });
+
+    dom.chkShowAddress.addEventListener('change', e => { state.showAddress = e.target.checked; updateStamp(); });
+    dom.chkShowCoords.addEventListener('change', e => { state.showCoords = e.target.checked; updateStamp(); });
+    dom.chkShowAltitude.addEventListener('change', e => { state.showAltitude = e.target.checked; updateStamp(); });
+    dom.chkShowCompass.addEventListener('change', e => { state.showCompass = e.target.checked; updateStamp(); });
+    dom.chkShowDate.addEventListener('change', e => { state.showDate = e.target.checked; updateStamp(); });
+    dom.chkShowNote.addEventListener('change', e => { state.showNote = e.target.checked; updateStamp(); });
+    dom.chkShowBadge.addEventListener('change', e => { state.showBadge = e.target.checked; updateStamp(); });
+
+    dom.rngFontSize.addEventListener('input', e => {
+      state.fontSize = parseInt(e.target.value);
+      dom.fontSizeBadge.textContent = `${state.fontSize} sp`;
+      updateStamp();
+    });
+
+    dom.rngMapSize.addEventListener('input', e => {
+      state.mapSize = parseInt(e.target.value);
+      dom.mapSizeBadge.textContent = `${state.mapSize} dp`;
+      updateStamp();
+    });
+
+    // Swatches
+    document.querySelectorAll('.swatch').forEach(sw => {
+      sw.addEventListener('click', () => {
+        document.querySelectorAll('.swatch').forEach(s => s.classList.remove('selected'));
+        sw.classList.add('selected');
+        state.accentColor = sw.dataset.color;
+        updateStamp();
+      });
+    });
+
+    // Coordinate Format Segments
+    document.querySelectorAll('[data-coord]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-coord]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.coordFormat = btn.dataset.coord;
+        updateStamp();
+      });
+    });
+
+    // Time Format Segments
+    document.querySelectorAll('[data-timeformat]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-timeformat]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.timeFormat = btn.dataset.timeformat;
+        updateStamp();
+      });
+    });
+
+    // Theme Segments
+    document.querySelectorAll('[data-theme]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-theme]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.bgTheme = btn.dataset.theme;
+        updateStamp();
+      });
+    });
+
+    // Style Pills
+    function setStyle(idx) {
+      state.styleIndex = idx;
+      document.querySelectorAll('.style-pill-tab').forEach((pill, i) => {
+        pill.classList.toggle('active', i === idx);
+      });
+      if (idx === 0) {
+        dom.stampViewStyle1.style.display = 'flex';
+        dom.stampViewStyle2.style.display = 'none';
+      } else if (idx === 1) {
+        dom.stampViewStyle1.style.display = 'none';
+        dom.stampViewStyle2.style.display = 'flex';
+      } else if (idx === 2) {
+        dom.stampViewStyle1.style.display = 'flex';
+        dom.stampViewStyle2.style.display = 'none';
+        dom.stampMapBox1.style.display = 'none';
+      }
+      if (idx !== 2) {
+        dom.stampMapBox1.style.display = 'block';
+      }
+      updateStamp();
+    }
+
+    document.querySelectorAll('.style-pill-tab').forEach(pill => {
+      pill.addEventListener('click', () => {
+        setStyle(parseInt(pill.dataset.style));
+      });
+    });
+
+    // Grid toggle
+    dom.btnToggleGrid.addEventListener('click', () => {
+      state.gridVisible = !state.gridVisible;
+      dom.gridOverlay.style.opacity = state.gridVisible ? '1' : '0';
+      dom.btnToggleGrid.classList.toggle('active', state.gridVisible);
+    });
+
+    // Sample photo thumbnails
+    document.querySelectorAll('.photo-thumb').forEach(thumb => {
+      thumb.addEventListener('click', () => {
+        document.querySelectorAll('.photo-thumb').forEach(t => t.classList.remove('active'));
+        thumb.classList.add('active');
+        dom.previewImg.src = thumb.dataset.img;
+      });
+    });
+
+    // Flash toggle
+    const btnToggleFlash = document.getElementById('btnToggleFlash');
+    let flashMode = 0; // 0: Auto, 1: On, 2: Off
+    const flashLabels = ['Flash: Auto ⚡', 'Flash: Forced ON 💡', 'Flash: OFF 🚫'];
+    if (btnToggleFlash) {
+      btnToggleFlash.addEventListener('click', () => {
+        flashMode = (flashMode + 1) % 3;
+        btnToggleFlash.classList.toggle('active', flashMode !== 2);
+        showToast(flashLabels[flashMode]);
+      });
+    }
+
+    // Gallery button
+    const btnGallery = document.getElementById('btnGallery');
+    if (btnGallery) {
+      btnGallery.addEventListener('click', () => {
+        const thumbs = Array.from(document.querySelectorAll('.photo-thumb'));
+        const activeIdx = thumbs.findIndex(t => t.classList.contains('active'));
+        const nextIdx = (activeIdx + 1) % thumbs.length;
+        thumbs[nextIdx].click();
+        showToast('Imported photo from Gallery');
+      });
+    }
+
+    // Configure Options Button
+    const btnConfigure = document.getElementById('btnConfigure');
+    if (btnConfigure) {
+      btnConfigure.addEventListener('click', () => {
+        const panel = document.querySelector('.studio-panel');
+        if (panel) {
+          panel.scrollIntoView({ behavior: 'smooth' });
+          panel.style.boxShadow = '0 0 40px rgba(45, 156, 255, 0.4)';
+          setTimeout(() => {
+            panel.style.boxShadow = '0 20px 50px rgba(0,0,0,0.5)';
+          }, 1200);
+          showToast('Option Buckets: Configure Stamp & Geotag');
+        }
+      });
+    }
+
+    // Shutter animation & feedback
+    dom.btnShutter.addEventListener('click', () => {
+      const flash = document.createElement('div');
+      flash.style.position = 'absolute';
+      flash.style.top = '0';
+      flash.style.left = '0';
+      flash.style.width = '100%';
+      flash.style.height = '100%';
+      flash.style.backgroundColor = '#FFFFFF';
+      flash.style.opacity = '0.9';
+      flash.style.zIndex = '90';
+      flash.style.transition = 'opacity 0.25s ease-out';
+      document.querySelector('.viewfinder-card').appendChild(flash);
+      setTimeout(() => {
+        flash.style.opacity = '0';
+        setTimeout(() => flash.remove(), 250);
+      }, 50);
+      showToast('Photo captured with GPS Map stamp!');
+    });
+
+    dom.btnSavePhoto.addEventListener('click', () => {
+      showToast('Photo & metadata stamp saved to Gallery!');
+    });
+
+    // Initial update
+    updateStamp();
+  </script>
+</body>
+</html>

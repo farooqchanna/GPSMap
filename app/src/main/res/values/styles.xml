@@ -56,4 +56,47 @@
         <item name="android:textSize">13sp</item>
         <item name="android:lineSpacingExtra">3dp</item>
     </style>
+
+    <!-- Bucket Card Container -->
+    <style name="BucketCard" parent="Widget.MaterialComponents.CardView">
+        <item name="cardBackgroundColor">@color/bucket_card_bg</item>
+        <item name="cardCornerRadius">16dp</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="strokeColor">@color/bucket_card_stroke</item>
+    </style>
+
+    <!-- Bucket Header Style -->
+    <style name="BucketHeader">
+        <item name="android:textColor">@color/text_bright</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <!-- Bucket Subtitle Style -->
+    <style name="BucketSubtitle">
+        <item name="android:textColor">@color/text_muted</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+
+    <!-- Modern Bottom Sheet Dialog Theme -->
+    <style name="Theme.GpsMapCamera.BottomSheet" parent="Theme.MaterialComponents.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Theme.GpsMapCamera.BottomSheetStyle</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/bg_deep</item>
+    </style>
+
+    <style name="Theme.GpsMapCamera.BottomSheetStyle" parent="Widget.MaterialComponents.BottomSheet.Modal">
+        <item name="backgroundTint">@android:color/transparent</item>
+        <item name="shapeAppearanceOverlay">@style/Theme.GpsMapCamera.BottomSheetShape</item>
+    </style>
+
+    <style name="Theme.GpsMapCamera.BottomSheetShape" parent="">
+        <item name="cornerSizeTopLeft">28dp</item>
+        <item name="cornerSizeTopRight">28dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
 </resources>

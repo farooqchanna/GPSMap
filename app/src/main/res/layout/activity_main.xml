@@ -4,28 +4,28 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:gravity="center_horizontal">
+    android:background="@color/bg_deep"
+    android:fitsSystemWindows="true">
 
-    <!-- ===================== Header ===================== -->
+    <!-- ===================== Modern Top Bar ===================== -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp"
-        android:paddingTop="18dp"
-        android:paddingBottom="14dp">
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="10dp">
 
         <FrameLayout
-            android:layout_width="46dp"
-            android:layout_height="46dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:background="@drawable/bg_logo_ring">
 
-            <!-- Existing app lens logo (unchanged asset) -->
             <ImageView
-                android:layout_width="30dp"
-                android:layout_height="30dp"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
                 android:layout_gravity="center"
                 android:contentDescription="@string/app_name"
                 android:src="@drawable/ic_gps_camera_lens_logo" />
@@ -43,7 +43,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/app_name"
                 android:textColor="@color/text_bright"
-                android:textSize="19sp"
+                android:textSize="17sp"
                 android:textStyle="bold"
                 android:letterSpacing="0.01" />
 
@@ -51,43 +51,59 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="1dp"
-                android:text="Geotag your photos with a map stamp"
-                android:textColor="@color/text_muted"
-                android:textSize="12sp" />
+                android:text="GPS Map • Timestamp • Geotag"
+                android:textColor="@color/accent_blue_bright"
+                android:textSize="11.5sp"
+                android:fontFamily="sans-serif-medium" />
         </LinearLayout>
 
-        <TextView
+        <!-- Status Chip -->
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_chip"
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
-            android:paddingTop="4dp"
-            android:paddingBottom="4dp"
-            android:text="v1.0"
-            android:textColor="@color/text_muted"
-            android:textSize="10sp"
-            android:textStyle="bold" />
+            android:paddingTop="5dp"
+            android:paddingBottom="5dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <View
+                android:layout_width="6dp"
+                android:layout_height="6dp"
+                android:background="@drawable/bg_round_icon"
+                android:backgroundTint="@color/accent_green" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:text="GPS Active"
+                android:textColor="@color/text_bright"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
 
-    <!-- ===================== Photo preview card ===================== -->
+    <!-- ===================== Viewfinder Photo Preview Card ===================== -->
     <FrameLayout
         android:id="@+id/previewContainer"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:layout_marginStart="18dp"
-        android:layout_marginEnd="18dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
         android:layout_marginTop="2dp"
-        android:layout_marginBottom="14dp"
-        android:background="@drawable/bg_preview_card">
+        android:layout_marginBottom="10dp"
+        android:background="@drawable/bg_preview_card"
+        android:animateLayoutChanges="true">
 
         <ImageView
             android:id="@+id/photoPreview"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:padding="2dp"
-            android:scaleType="fitCenter"
+            android:scaleType="centerCrop"
             android:contentDescription="Selected photo preview" />
 
         <include
@@ -106,36 +122,58 @@
             android:layout_gravity="bottom"
             android:visibility="gone" />
 
-        <TextView
+        <!-- Clean Modern Empty State -->
+        <LinearLayout
             android:id="@+id/emptyHint"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:gravity="center"
-            android:drawableTop="@drawable/ic_empty_state"
-            android:drawablePadding="18dp"
+            android:orientation="vertical"
             android:paddingStart="32dp"
-            android:paddingEnd="32dp"
-            android:lineSpacingExtra="4dp"
-            android:text="No photo yet\nCapture or choose a photo to begin"
-            android:textColor="@color/text_faint"
-            android:textSize="15sp" />
+            android:paddingEnd="32dp">
+
+            <ImageView
+                android:layout_width="80dp"
+                android:layout_height="80dp"
+                android:src="@drawable/ic_empty_state"
+                android:alpha="0.85" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Capture Your Moment"
+                android:textColor="@color/text_bright"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center"
+                android:text="Take a photo or pick from gallery\nto add GPS location, map &amp; timestamp"
+                android:textColor="@color/text_muted"
+                android:textSize="13sp"
+                android:lineSpacingExtra="3dp" />
+        </LinearLayout>
     </FrameLayout>
 
-    <!-- ===================== Stamp Style Selector Tab ===================== -->
+    <!-- ===================== Stamp Style Selector Segmented Pills ===================== -->
     <LinearLayout
         android:id="@+id/stampStyleTabContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:layout_marginStart="18dp"
-        android:layout_marginEnd="18dp"
-        android:layout_marginBottom="10dp">
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="8dp">
 
         <com.google.android.material.tabs.TabLayout
             android:id="@+id/stampStyleTabLayout"
             android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:padding="3dp"
+            android:layout_height="42dp"
+            android:padding="2dp"
             android:background="@drawable/bg_tab_pill_container"
             app:tabBackground="@drawable/bg_tab_pill_selector"
             app:tabIndicatorHeight="0dp"
@@ -153,7 +191,13 @@
         </com.google.android.material.tabs.TabLayout>
     </LinearLayout>
 
-    <!-- ===================== Bottom action bar ===================== -->
+    <!-- Divider between stamp style selector and bottom dock -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/surface_stroke_soft" />
+
+    <!-- ===================== Modern Bottom Camera Dock ===================== -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -161,17 +205,17 @@
         android:background="@drawable/bg_bottom_bar"
         android:paddingStart="20dp"
         android:paddingEnd="20dp"
-        android:paddingTop="16dp"
-        android:paddingBottom="14dp">
+        android:paddingTop="14dp"
+        android:paddingBottom="16dp">
 
-        <!-- Camera-app style row: Gallery | SHUTTER | Stamp settings -->
+        <!-- Camera Row: Gallery | SHUTTER | Stamp Options -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical">
 
-            <!-- Gallery (left thumb) -->
+            <!-- Gallery Button -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -181,25 +225,25 @@
 
                 <ImageButton
                     android:id="@+id/galleryButton"
-                    android:layout_width="58dp"
-                    android:layout_height="58dp"
+                    android:layout_width="54dp"
+                    android:layout_height="54dp"
                     android:background="@drawable/bg_round_icon"
                     android:contentDescription="Choose from gallery"
-                    android:padding="16dp"
-                    android:scaleType="fitCenter"
+                    android:padding="14dp"
+                    android:scaleType="centerCrop"
                     android:src="@drawable/ic_action_gallery"
                     android:tint="@color/btn_text_light" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="4dp"
                     android:text="Gallery"
                     android:textColor="@color/text_muted"
-                    android:textSize="12sp" />
+                    android:textSize="11.5sp" />
             </LinearLayout>
 
-            <!-- Shutter (centre, biggest) -->
+            <!-- Shutter (Center Tactile Double Ring) -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -209,26 +253,26 @@
 
                 <ImageButton
                     android:id="@+id/captureButton"
-                    android:layout_width="82dp"
-                    android:layout_height="82dp"
+                    android:layout_width="76dp"
+                    android:layout_height="76dp"
                     android:background="@drawable/bg_shutter"
                     android:contentDescription="Take photo"
-                    android:padding="26dp"
-                    android:scaleType="fitCenter"
+                    android:padding="22dp"
+                    android:scaleType="centerCrop"
                     android:src="@drawable/ic_action_camera"
                     android:tint="#FFFFFF" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="3dp"
                     android:text="Camera"
                     android:textColor="@color/text_bright"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Stamp settings (right thumb) -->
+            <!-- Stamp Options Button -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -238,12 +282,12 @@
 
                 <ImageButton
                     android:id="@+id/configureButton"
-                    android:layout_width="58dp"
-                    android:layout_height="58dp"
+                    android:layout_width="54dp"
+                    android:layout_height="54dp"
                     android:background="@drawable/bg_round_icon"
                     android:contentDescription="Configure stamp"
                     android:enabled="false"
-                    android:padding="16dp"
+                    android:padding="14dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_action_tune"
                     android:tint="@color/btn_text_light" />
@@ -252,28 +296,29 @@
                     android:id="@+id/configureLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="4dp"
                     android:alpha="0.45"
-                    android:text="Stamp"
+                    android:text="Options"
                     android:textColor="@color/text_muted"
-                    android:textSize="12sp" />
+                    android:textSize="11.5sp" />
             </LinearLayout>
         </LinearLayout>
 
+        <!-- Save Button with Accent Glow -->
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/saveButton"
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="12dp"
             android:background="@drawable/bg_button_save"
             android:drawableStart="@drawable/ic_action_save"
             android:drawablePadding="10dp"
             android:gravity="center"
             android:paddingStart="24dp"
-            android:paddingEnd="40dp"
-            android:text="Save Stamped Photo"
+            android:paddingEnd="36dp"
+            android:text="Save &amp; Share"
             android:textColor="@color/btn_text_on_amber"
-            android:textSize="15sp"
+            android:textSize="14.5sp"
             android:textStyle="bold"
             android:letterSpacing="0.02"
             android:textAllCaps="false"
