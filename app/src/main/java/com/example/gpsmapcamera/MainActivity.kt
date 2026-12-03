@@ -13,14 +13,14 @@ import android.content.pm.PackageManager
 import android.graphics.*
 import android.location.Address
 import android.location.Geocoder
+import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
-import android.text.StaticLayout
-import android.text.TextUtils
-import android.text.TextPaint
 import android.view.LayoutInflater
+import android.view.Surface
+import android.view.TextureView
 import android.view.View
 import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
@@ -32,36 +32,39 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 import com.google.android.material.tabs.TabLayout
+import com.google.openlocationcode.OpenLocationCode
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import java.net.URLDecoder
-import java.net.URLEncoder
 import org.osmdroid.config.Configuration
+import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.ITileSource
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.tileprovider.tilesource.XYTileSource
-import org.osmdroid.util.MapTileIndex
 import org.osmdroid.util.GeoPoint
+import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.MapView
-import org.osmdroid.views.overlay.Marker
-import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.views.overlay.MapEventsOverlay
-import com.google.openlocationcode.OpenLocationCode
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import org.osmdroid.views.overlay.Marker
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
-import java.text.SimpleDateFormat
+import java.net.URLDecoder
+import java.net.URLEncoder
 import java.util.*
 
 class MainActivity : AppCompatActivity() {
 
     companion object {
-        const val STAMP_STYLE_DUAL_BOX = 0
-        const val STAMP_STYLE_BOTTOM_BAND = 1
+        const val STAMP_STYLE_DUAL_BOX = StampConfig.STAMP_STYLE_DUAL_BOX
+        const val STAMP_STYLE_BOTTOM_BAND = StampConfig.STAMP_STYLE_BOTTOM_BAND
+
+        const val MODE_PHOTO = 0
+        const val MODE_VIDEO = 1
 
         /** A real, descriptive user agent. OSM tile servers reject generic / "com.example" ones. */
         const val USER_AGENT = "GPSMapCamera/1.0 (Android app; https://github.com/gpsmapcamera/app)"
@@ -90,32 +93,47 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private data class StampData(
-        val title: String,          // "Sehwān, Sindh, Pakistan 🇵🇰"
-        val address: String,        // "Cv67+jgc, Hyderabad Rd, Sehwān, Sindh , Pakistan"
-        val lat: Double,
-        val lng: Double,
-        val time: Date = Date(),
-        val mapBitmap: Bitmap?,     // satellite snapshot with pin
-        val badgeIcon: Bitmap?      // small app icon (optional)
-    )
-
+    private var currentMediaMode = MODE_PHOTO
     private var selectedStampStyle = STAMP_STYLE_DUAL_BOX
     private var satelliteMap = true
+
     private lateinit var photoPreview: ImageView
+    private lateinit var videoTextureView: TextureView
+    private lateinit var videoControlsBar: View
+    private lateinit var videoInfoBadge: TextView
+    private lateinit var videoPlayPauseButton: ImageButton
+    private lateinit var videoMuteButton: ImageButton
     private lateinit var emptyHint: View
+    private lateinit var emptyHintTitle: TextView
+    private lateinit var emptyHintSubtitle: TextView
     private lateinit var stampPreview1: View
     private lateinit var stampPreview2: View
     private lateinit var stampStyleTabLayout: TabLayout
+    private lateinit var mediaModeTabLayout: TabLayout
+    private lateinit var captureButton: ImageButton
+    private lateinit var captureLabel: TextView
+    private lateinit var galleryLabel: TextView
+    private lateinit var saveButton: Button
+
     private var photoUri: Uri? = null
     private var photoBitmap: Bitmap? = null
+    private var videoUri: Uri? = null
+    private var recordedTempFile: File? = null
+    private var mediaPlayer: MediaPlayer? = null
+    private var videoSurface: Surface? = null
+    private var videoNaturalW = 0
+    private var videoNaturalH = 0
+    private var isVideoMuted = false
+    private var isVideoPausedByUser = false
+    private var videoStampJob: Job? = null
+
     private var mapSnapshot: Bitmap? = null
     private var chosenLat = 25.366589
     private var chosenLon = 68.505276
     private var chosenDate = Calendar.getInstance()
+    private var useCurrentRealTime = true
     private var currentAddress = "Pahore, Sindh, Pakistan"
     private var addressLine = "Abbas Khan, Pahore, Sindh , Pakistan"
-    private var mapMarker: Marker? = null
     private var mapView: MapView? = null
     private var optionsDialog: android.app.Dialog? = null
     private var geocodeJob: Job? = null
@@ -131,19 +149,65 @@ class MainActivity : AppCompatActivity() {
     private var showAddressLine = true
     private var showCoordinates = true
     private var showDateTime = true
+
     private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) launchCamera() else toast("Camera permission is required to take a photo.")
     }
     private val takePicture = registerForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         if (ok) photoUri?.let { loadPhoto(it); showOptions() }
     }
+    private val videoRecordPermissions = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        val camGranted = results[Manifest.permission.CAMERA] == true ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        if (camGranted) {
+            launchVideoRecorder()
+        } else {
+            toast("Camera permission is required to record a video.")
+        }
+    }
+    private val recordVideoLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            val path = result.data?.getStringExtra(VideoRecorderActivity.EXTRA_VIDEO_PATH)
+            val captureMs = result.data?.getLongExtra(VideoRecorderActivity.EXTRA_CAPTURE_TIME_MS, 0L) ?: 0L
+            if (!path.isNullOrBlank()) {
+                val file = File(path)
+                if (file.exists()) {
+                    if (recordedTempFile != null && recordedTempFile != file) {
+                        recordedTempFile?.delete()
+                    }
+                    recordedTempFile = file
+                    if (captureMs > 0L && useCurrentRealTime) {
+                        chosenDate.timeInMillis = captureMs
+                        buildStampText()
+                    }
+                    loadVideo(Uri.fromFile(file))
+                    showOptions()
+                }
+            }
+        }
+    }
     private val storagePermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) saveStampedPhoto() else toast("Storage permission is required to save the photo.")
+        if (granted) {
+            if (currentMediaMode == MODE_VIDEO) saveStampedVideo() else saveStampedPhoto()
+        } else {
+            toast("Storage permission is required to save.")
+        }
     }
     private val pickPhoto = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         uri?.let { photoUri = it; loadPhoto(it); showOptions() }
     }
-
+    private val pickVideo = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        uri?.let {
+            recordedTempFile?.delete()
+            recordedTempFile = null
+            loadVideo(it)
+            showOptions()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -155,13 +219,30 @@ class MainActivity : AppCompatActivity() {
             @Suppress("DEPRECATION")
             window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
         }
-        window.statusBarColor = android.graphics.Color.TRANSPARENT
-        window.navigationBarColor = android.graphics.Color.parseColor("#0B0D12")
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.parseColor("#0B0D12")
+
         photoPreview = findViewById(R.id.photoPreview)
+        videoTextureView = findViewById(R.id.videoTextureView)
+        videoControlsBar = findViewById(R.id.videoControlsBar)
+        videoInfoBadge = findViewById(R.id.videoInfoBadge)
+        videoPlayPauseButton = findViewById(R.id.videoPlayPauseButton)
+        videoMuteButton = findViewById(R.id.videoMuteButton)
         emptyHint = findViewById(R.id.emptyHint)
+        emptyHintTitle = findViewById(R.id.emptyHintTitle)
+        emptyHintSubtitle = findViewById(R.id.emptyHintSubtitle)
         stampPreview1 = findViewById(R.id.stampPreview1)
         stampPreview2 = findViewById(R.id.stampPreview2)
         stampStyleTabLayout = findViewById(R.id.stampStyleTabLayout)
+        mediaModeTabLayout = findViewById(R.id.mediaModeTabLayout)
+        captureButton = findViewById(R.id.captureButton)
+        captureLabel = findViewById(R.id.captureLabel)
+        galleryLabel = findViewById(R.id.galleryLabel)
+        saveButton = findViewById(R.id.saveButton)
+
+        setupVideoTextureView()
+        setupVideoControls()
+
         stampStyleTabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab?) {
                 val newStyle = tab?.position ?: 0
@@ -173,13 +254,42 @@ class MainActivity : AppCompatActivity() {
             override fun onTabUnselected(tab: TabLayout.Tab?) {}
             override fun onTabReselected(tab: TabLayout.Tab?) {}
         })
-        findViewById<View>(R.id.captureButton).setOnClickListener {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) launchCamera()
-            else cameraPermission.launch(Manifest.permission.CAMERA)
+
+        mediaModeTabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab?) {
+                val newMode = tab?.position ?: MODE_PHOTO
+                if (currentMediaMode != newMode) {
+                    currentMediaMode = newMode
+                    updateMediaModeUi()
+                }
+            }
+            override fun onTabUnselected(tab: TabLayout.Tab?) {}
+            override fun onTabReselected(tab: TabLayout.Tab?) {}
+        })
+
+        captureButton.setOnClickListener {
+            if (currentMediaMode == MODE_VIDEO) {
+                requestVideoRecordPermissionsAndLaunch()
+            } else {
+                if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                    launchCamera()
+                } else {
+                    cameraPermission.launch(Manifest.permission.CAMERA)
+                }
+            }
         }
-        findViewById<View>(R.id.galleryButton).setOnClickListener { pickPhoto.launch("image/*") }
+        findViewById<View>(R.id.galleryButton).setOnClickListener {
+            if (currentMediaMode == MODE_VIDEO) {
+                pickVideo.launch("video/*")
+            } else {
+                pickPhoto.launch("image/*")
+            }
+        }
         findViewById<View>(R.id.configureButton).setOnClickListener { showOptions() }
-        findViewById<Button>(R.id.saveButton).setOnClickListener { saveStampedPhoto() }
+        saveButton.setOnClickListener {
+            if (currentMediaMode == MODE_VIDEO) saveStampedVideo() else saveStampedPhoto()
+        }
+
         // IMPORTANT: OpenStreetMap blocks tile requests that identify themselves with a default /
         // "com.example.*" user agent (that is what shows the "Access blocked" tile). Send a real one.
         val osmConfig = Configuration.getInstance()
@@ -190,7 +300,9 @@ class MainActivity : AppCompatActivity() {
         osmConfig.osmdroidTileCache = File(osmPath, "tiles")
         osmConfig.tileDownloadThreads = 2
         osmConfig.tileFileSystemThreads = 2
+
         buildStampText()
+        updateMediaModeUi()
         fetchMapSnapshot(chosenLat, chosenLon)
         handleIncomingIntent(intent)
     }
@@ -205,6 +317,223 @@ class MainActivity : AppCompatActivity() {
     private fun setConfigureEnabled(enabled: Boolean) {
         findViewById<View>(R.id.configureButton).isEnabled = enabled
         findViewById<View>(R.id.configureLabel).alpha = if (enabled) 1f else 0.45f
+    }
+
+    private fun updateMediaModeUi() {
+        if (currentMediaMode == MODE_VIDEO) {
+            photoPreview.visibility = View.GONE
+            captureButton.setBackgroundResource(R.drawable.bg_shutter_video)
+            captureButton.setImageResource(R.drawable.ic_action_videocam)
+            captureLabel.text = "Record"
+            galleryLabel.text = "Video Gallery"
+            saveButton.text = "Save Stamped Video"
+
+            val hasVideo = videoUri != null
+            videoTextureView.visibility = if (hasVideo) View.VISIBLE else View.GONE
+            videoControlsBar.visibility = if (hasVideo) View.VISIBLE else View.GONE
+            emptyHint.visibility = if (hasVideo) View.GONE else View.VISIBLE
+            emptyHintTitle.text = "Record or Pick a Video"
+            emptyHintSubtitle.text = "Record a video with live GPS stamp or pick from gallery\nto stamp location, map & timestamp"
+            setConfigureEnabled(hasVideo)
+            saveButton.isEnabled = hasVideo
+            if (hasVideo && videoSurface != null && mediaPlayer == null) {
+                startVideoPreviewPlayer()
+            } else {
+                mediaPlayer?.let { if (!isVideoPausedByUser && !it.isPlaying) it.start() }
+            }
+        } else {
+            releaseVideoPreviewPlayer()
+            videoTextureView.visibility = View.GONE
+            videoControlsBar.visibility = View.GONE
+            captureButton.setBackgroundResource(R.drawable.bg_shutter)
+            captureButton.setImageResource(R.drawable.ic_action_camera)
+            captureLabel.text = "Camera"
+            galleryLabel.text = "Gallery"
+            saveButton.text = "Save & Share"
+
+            val hasPhoto = photoBitmap != null
+            photoPreview.visibility = if (hasPhoto) View.VISIBLE else View.GONE
+            emptyHint.visibility = if (hasPhoto) View.GONE else View.VISIBLE
+            emptyHintTitle.text = "Capture Your Moment"
+            emptyHintSubtitle.text = "Take a photo or pick from gallery\nto add GPS location, map & timestamp"
+            setConfigureEnabled(hasPhoto)
+            saveButton.isEnabled = hasPhoto
+        }
+        updateStampViews()
+    }
+
+    private fun setupVideoTextureView() {
+        videoTextureView.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+            override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {
+                videoSurface = Surface(surface)
+                if (currentMediaMode == MODE_VIDEO && videoUri != null) {
+                    startVideoPreviewPlayer()
+                }
+            }
+
+            override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {
+                applyVideoAspectMatrix()
+            }
+
+            override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean {
+                releaseVideoPreviewPlayer()
+                videoSurface?.release()
+                videoSurface = null
+                return true
+            }
+
+            override fun onSurfaceTextureUpdated(surface: SurfaceTexture) {}
+        }
+    }
+
+    private fun setupVideoControls() {
+        videoPlayPauseButton.setOnClickListener {
+            val mp = mediaPlayer ?: return@setOnClickListener
+            if (mp.isPlaying) {
+                mp.pause()
+                isVideoPausedByUser = true
+            } else {
+                mp.start()
+                isVideoPausedByUser = false
+            }
+            updateVideoPlayPauseIcon()
+        }
+
+        videoMuteButton.setOnClickListener {
+            isVideoMuted = !isVideoMuted
+            val vol = if (isVideoMuted) 0f else 1f
+            mediaPlayer?.setVolume(vol, vol)
+            videoMuteButton.setImageResource(
+                if (isVideoMuted) R.drawable.ic_action_volume_off else R.drawable.ic_action_volume_on
+            )
+        }
+    }
+
+    private fun updateVideoPlayPauseIcon() {
+        val playing = mediaPlayer?.isPlaying == true
+        videoPlayPauseButton.setImageResource(
+            if (playing) R.drawable.ic_action_pause else R.drawable.ic_action_play
+        )
+    }
+
+    private fun startVideoPreviewPlayer() {
+        val uri = videoUri ?: return
+        val surface = videoSurface ?: return
+        releaseVideoPreviewPlayer()
+        try {
+            val mp = MediaPlayer().apply {
+                setDataSource(this@MainActivity, uri)
+                setSurface(surface)
+                isLooping = true
+                val vol = if (isVideoMuted) 0f else 1f
+                setVolume(vol, vol)
+                setOnVideoSizeChangedListener { _, w, h ->
+                    videoNaturalW = w
+                    videoNaturalH = h
+                    applyVideoAspectMatrix()
+                }
+                setOnPreparedListener { player ->
+                    if (currentMediaMode == MODE_VIDEO) {
+                        if (!isVideoPausedByUser) {
+                            player.start()
+                        }
+                        updateVideoPlayPauseIcon()
+                    }
+                }
+                setOnErrorListener { _, _, _ ->
+                    toast("Unable to preview this video.")
+                    true
+                }
+                prepareAsync()
+            }
+            mediaPlayer = mp
+        } catch (e: Exception) {
+            toast("Unable to open this video: ${e.message}")
+        }
+    }
+
+    private fun releaseVideoPreviewPlayer() {
+        mediaPlayer?.let { mp ->
+            runCatching { if (mp.isPlaying) mp.stop() }
+            runCatching { mp.reset() }
+            runCatching { mp.release() }
+        }
+        mediaPlayer = null
+    }
+
+    private fun applyVideoAspectMatrix() {
+        val viewW = videoTextureView.width.toFloat()
+        val viewH = videoTextureView.height.toFloat()
+        if (viewW <= 0f || viewH <= 0f || videoNaturalW <= 0 || videoNaturalH <= 0) return
+        val scale = minOf(viewW / videoNaturalW.toFloat(), viewH / videoNaturalH.toFloat())
+        val sx = (videoNaturalW * scale) / viewW
+        val sy = (videoNaturalH * scale) / viewH
+        val matrix = Matrix().apply {
+            setScale(sx, sy, viewW / 2f, viewH / 2f)
+        }
+        videoTextureView.setTransform(matrix)
+    }
+
+    private fun requestVideoRecordPermissionsAndLaunch() {
+        val needed = mutableListOf<String>()
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            needed.add(Manifest.permission.CAMERA)
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            needed.add(Manifest.permission.RECORD_AUDIO)
+        }
+        if (needed.isEmpty()) {
+            launchVideoRecorder()
+        } else {
+            videoRecordPermissions.launch(needed.toTypedArray())
+        }
+    }
+
+    private fun launchVideoRecorder() {
+        releaseVideoPreviewPlayer()
+        buildStampText()
+        VideoRecorderActivity.sharedMapSnapshot = mapSnapshot
+        val intent = Intent(this, VideoRecorderActivity::class.java).apply {
+            putExtra(VideoRecorderActivity.EXTRA_STAMP_STYLE, selectedStampStyle)
+            putExtra(VideoRecorderActivity.EXTRA_TITLE, stampTitle)
+            putExtra(VideoRecorderActivity.EXTRA_ADDRESS, stampAddress)
+            putExtra(VideoRecorderActivity.EXTRA_COORDS, stampCoords)
+            putExtra(VideoRecorderActivity.EXTRA_DATE_TEXT, stampDate)
+            putExtra(VideoRecorderActivity.EXTRA_MAP_ATTRIBUTION, mapAttribution)
+            putExtra(VideoRecorderActivity.EXTRA_FONT_SIZE, stampFontSize)
+            putExtra(VideoRecorderActivity.EXTRA_FONT_COLOR, stampFontColor)
+            putExtra(VideoRecorderActivity.EXTRA_MAP_SIZE_DP, stampMapSizeDp)
+            putExtra(VideoRecorderActivity.EXTRA_SHOW_ADDRESS, showAddressLine)
+            putExtra(VideoRecorderActivity.EXTRA_SHOW_COORDS, showCoordinates)
+            putExtra(VideoRecorderActivity.EXTRA_SHOW_DATETIME, showDateTime)
+            putExtra(VideoRecorderActivity.EXTRA_USE_CURRENT_TIME, useCurrentRealTime)
+        }
+        recordVideoLauncher.launch(intent)
+    }
+
+    private fun loadVideo(uri: Uri) {
+        try {
+            val info = VideoStamper.readVideoInfo(this, uri)
+            videoUri = uri
+            isVideoPausedByUser = false
+            val totalSec = (info.durationMs / 1000L).coerceAtLeast(0L)
+            val durStr = String.format(Locale.US, "%02d:%02d", totalSec / 60L, totalSec % 60L)
+            videoInfoBadge.text = if (info.durationMs > 0) "VIDEO • $durStr" else "VIDEO"
+
+            if (currentMediaMode != MODE_VIDEO) {
+                currentMediaMode = MODE_VIDEO
+                mediaModeTabLayout.getTabAt(MODE_VIDEO)?.select()
+            }
+            updateMediaModeUi()
+            if (videoSurface != null) {
+                startVideoPreviewPlayer()
+            }
+            if (mapSnapshot == null) {
+                fetchMapSnapshot(chosenLat, chosenLon)
+            }
+        } catch (e: Exception) {
+            toast("Unable to open this video.")
+        }
     }
 
     private fun launchCamera() {
@@ -222,10 +551,11 @@ class MainActivity : AppCompatActivity() {
                 photoBitmap = BitmapFactory.decodeStream(stream)
             }
             photoPreview.setImageBitmap(photoBitmap)
-            emptyHint.visibility = View.GONE
-            setConfigureEnabled(true)
-            findViewById<Button>(R.id.saveButton).isEnabled = true
-            updateStampViews()
+            if (currentMediaMode != MODE_PHOTO) {
+                currentMediaMode = MODE_PHOTO
+                mediaModeTabLayout.getTabAt(MODE_PHOTO)?.select()
+            }
+            updateMediaModeUi()
             if (mapSnapshot == null) {
                 fetchMapSnapshot(chosenLat, chosenLon)
             }
@@ -287,7 +617,7 @@ class MainActivity : AppCompatActivity() {
             radioStyle2?.isChecked = !isStyle1
             cardStyle1?.setBackgroundResource(if (isStyle1) R.drawable.bg_card_style_selected else R.drawable.bg_card_style_unselected)
             cardStyle2?.setBackgroundResource(if (!isStyle1) R.drawable.bg_card_style_selected else R.drawable.bg_card_style_unselected)
-            summaryView?.text = if (isStyle1) "Active: Style 1 (Modern Dual Box)" else "Active: Style 2 (Classic Bottom Band from gps_stamp_style.md)"
+            summaryView?.text = if (isStyle1) "Active: Style 1 (Modern Dual Box)" else "Active: Style 2 (Classic Bottom Band)"
             if (stampStyleTabLayout.selectedTabPosition != selectedStampStyle) {
                 stampStyleTabLayout.getTabAt(selectedStampStyle)?.select()
             }
@@ -398,7 +728,7 @@ class MainActivity : AppCompatActivity() {
 
         val dateSummary = dialogView.findViewById<TextView>(R.id.dateTimeSummary)
         val locationSummary = dialogView.findViewById<TextView>(R.id.locationSummary)
-        fun refreshDate() { dateSummary.text = formatDate(chosenDate.time) }
+        fun refreshDate() { dateSummary.text = StampRenderer.formatDate(chosenDate.time) }
         refreshDate()
         locationSummary.text = "$currentAddress\nLat $chosenLat, Long $chosenLon"
         dialogView.findViewById<View>(R.id.searchPlaceButton).setOnClickListener {
@@ -428,20 +758,28 @@ class MainActivity : AppCompatActivity() {
                 requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 900)
             } else fetchGpsLocation()
         }
-        dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.useCurrentTime).setOnCheckedChangeListener { _, checked ->
+        val useCurrentTimeSwitch = dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.useCurrentTime)
+        useCurrentTimeSwitch.isChecked = useCurrentRealTime
+        useCurrentTimeSwitch.setOnCheckedChangeListener { _, checked ->
+            useCurrentRealTime = checked
             if (checked) { chosenDate = Calendar.getInstance(); refreshDate() }
         }
         dialogView.findViewById<Button>(R.id.pickDateButton).setOnClickListener {
             val c = chosenDate
             DatePickerDialog(this, { _, y, m, d ->
-                chosenDate.set(y, m, d); dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.useCurrentTime).isChecked = false; refreshDate()
+                chosenDate.set(y, m, d)
+                useCurrentRealTime = false
+                useCurrentTimeSwitch.isChecked = false
+                refreshDate()
             }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show()
         }
         dialogView.findViewById<Button>(R.id.pickTimeButton).setOnClickListener {
             val c = chosenDate
             TimePickerDialog(this, { _, h, min ->
                 chosenDate.set(Calendar.HOUR_OF_DAY, h); chosenDate.set(Calendar.MINUTE, min)
-                dialogView.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.useCurrentTime).isChecked = false; refreshDate()
+                useCurrentRealTime = false
+                useCurrentTimeSwitch.isChecked = false
+                refreshDate()
             }, c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE), false).show()
         }
         val bottomSheet = com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.Theme_GpsMapCamera_BottomSheet)
@@ -670,7 +1008,6 @@ class MainActivity : AppCompatActivity() {
         urls: List<String>,
         body: String
     ): Pair<String?, String?> {
-        // 1. Check shared raw text for lines before/after the URL (e.g. "Qadir Avenue\nHyderabad, Sindh, Pakistan\nhttps://...")
         val rawLines = raw.lines()
             .map { it.trim() }
             .filter { it.isNotEmpty() && !it.startsWith("http://", ignoreCase = true) && !it.startsWith("https://", ignoreCase = true) }
@@ -679,15 +1016,11 @@ class MainActivity : AppCompatActivity() {
             val titleCandidate = rawLines[0]
             val addressCandidate = if (rawLines.size > 1) rawLines.joinToString(", ") else rawLines[0]
             if (titleCandidate.isNotBlank() && !titleCandidate.contains("google.com/maps", ignoreCase = true)) {
-                val fullAddress = if (rawLines.size > 1) {
-                    val combined = rawLines.joinToString(", ")
-                    combined
-                } else titleCandidate
+                val fullAddress = if (rawLines.size > 1) rawLines.joinToString(", ") else titleCandidate
                 return Pair(fullAddress, addressCandidate)
             }
         }
 
-        // 2. Extract from redirect URLs: /maps/place/Some+Place+Name/
         for (u in urls) {
             val placeMatch = Regex("/maps/place/([^/@?]+)").find(u)?.groupValues?.get(1)
             if (!placeMatch.isNullOrBlank()) {
@@ -698,7 +1031,6 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            // Also check /maps/search/Query+Name/
             val searchMatch = Regex("/maps/search/([^/@?]+)").find(u)?.groupValues?.get(1)
             if (!searchMatch.isNullOrBlank()) {
                 val decoded = runCatching { URLDecoder.decode(searchMatch, "UTF-8") }
@@ -709,7 +1041,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // 3. Extract from HTML body: <meta property="og:title" content="..."> or <title>
         if (body.isNotEmpty()) {
             val ogTitle = Regex("""<meta\s+property=["']og:title["']\s+content=["']([^"']+)["']""", RegexOption.IGNORE_CASE).find(body)?.groupValues?.get(1)
                 ?: Regex("""<meta\s+content=["']([^"']+)["']\s+property=["']og:title["']""", RegexOption.IGNORE_CASE).find(body)?.groupValues?.get(1)
@@ -740,23 +1071,18 @@ class MainActivity : AppCompatActivity() {
             emptyList<String>() to ""
         }
 
-        // 1. Coordinates from redirect URLs
         for (u in urls) {
             if (latLon == null) latLon = parseLatLon(u, allowPlain = false)
         }
-        // 2. Coordinates from webpage body
         if (latLon == null && body.isNotEmpty()) {
             latLon = parseLatLon(body, allowPlain = false)
         }
-        // 3. Coordinates written directly in shared text
         if (latLon == null) {
             latLon = parseLatLon(raw, allowPlain = true)
         }
 
-        // 4. Extract exact place name and address from Google Maps
         val (placeName, addressDetail) = extractGooglePlaceInfo(raw, urls, body)
 
-        // 5. If coordinates still not found, search OSM using the Google place name
         if (latLon == null) {
             val searchQueries = listOfNotNull(placeName, addressDetail).distinct()
             for (query in searchQueries) {
@@ -886,7 +1212,30 @@ class MainActivity : AppCompatActivity() {
         }
 
         stampCoords = String.format(Locale.US, "Lat %.6f° Long %.6f°", chosenLat, chosenLon)
-        stampDate = formatDate(chosenDate.time)
+        stampDate = StampRenderer.formatDate(chosenDate.time)
+    }
+
+    private fun buildCurrentStampConfig(): StampConfig {
+        buildStampText()
+        return StampConfig(
+            style = selectedStampStyle,
+            title = stampTitle,
+            address = stampAddress,
+            coords = stampCoords,
+            dateText = stampDate,
+            lat = chosenLat,
+            lon = chosenLon,
+            time = chosenDate.time,
+            fontSizeSp = stampFontSize,
+            fontColor = stampFontColor,
+            mapSizeDp = stampMapSizeDp,
+            showAddress = showAddressLine,
+            showCoordinates = showCoordinates,
+            showDateTime = showDateTime,
+            mapBitmap = mapSnapshot ?: StampRenderer.generateFallbackMapBitmap(),
+            mapAttribution = mapAttribution,
+            badgeIcon = null
+        )
     }
 
     private fun countryFlag(country: String): String {
@@ -915,15 +1264,8 @@ class MainActivity : AppCompatActivity() {
         return if (code.isEmpty()) "" else code.map { Character.toChars(0x1F1E6 + it.code - 'A'.code).concatToString() }.joinToString("")
     }
 
-    private fun formatDate(date: Date): String {
-        val zone = TimeZone.getDefault()
-        val base = SimpleDateFormat("EEEE, dd/MM/yyyy hh:mm a 'GMT' XXX", Locale.ENGLISH)
-        base.timeZone = zone
-        return base.format(date)
-    }
-
     private fun updateStampViews() {
-        val isLoaded = photoBitmap != null
+        val isLoaded = if (currentMediaMode == MODE_VIDEO) videoUri != null else photoBitmap != null
         stampPreview1.visibility = if (isLoaded && selectedStampStyle == STAMP_STYLE_DUAL_BOX) View.VISIBLE else View.GONE
         stampPreview2.visibility = if (isLoaded && selectedStampStyle == STAMP_STYLE_BOTTOM_BAND) View.VISIBLE else View.GONE
 
@@ -968,381 +1310,27 @@ class MainActivity : AppCompatActivity() {
         }
 
         // Update Style 2 views (Style spec from gps_stamp_style.md)
-        stampPreview2.findViewById<TextView>(R.id.stampTitle2)?.text = stampTitle
+        stampPreview2.findViewById<TextView>(R.id.stampTitle2)?.apply {
+            text = stampTitle
+            setTextColor(stampFontColor)
+        }
         stampPreview2.findViewById<TextView>(R.id.stampAddress2)?.apply {
             text = stampAddress
+            setTextColor(stampFontColor)
             visibility = if (showAddressLine && stampAddress.isNotBlank()) View.VISIBLE else View.GONE
         }
         stampPreview2.findViewById<TextView>(R.id.stampLatLng2)?.apply {
             text = stampCoords
+            setTextColor(stampFontColor)
             visibility = if (showCoordinates && stampCoords.isNotBlank()) View.VISIBLE else View.GONE
         }
         stampPreview2.findViewById<TextView>(R.id.stampTime2)?.apply {
             text = stampDate
+            setTextColor(stampFontColor)
             visibility = if (showDateTime && stampDate.isNotBlank()) View.VISIBLE else View.GONE
         }
         stampPreview2.findViewById<ImageView>(R.id.stampMap2)?.setImageBitmap(mapSnapshot)
         stampPreview2.findViewById<TextView>(R.id.stampMapCredit2)?.text = mapAttribution
-    }
-
-    private fun getBadgeIconBitmap(sizePx: Int): Bitmap {
-        val bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
-        val c = Canvas(bmp)
-        val d = ContextCompat.getDrawable(this, R.drawable.ic_gps_camera_lens_logo)
-            ?: ContextCompat.getDrawable(this, R.drawable.ic_gps_badge_logo)
-        d?.setBounds(0, 0, sizePx, sizePx)
-        d?.draw(c)
-        return bmp
-    }
-
-    /** Style 2: Exact implementation from gps_stamp_style.md */
-    private fun drawGpsStampStyle2(src: Bitmap, d: StampData): Bitmap {
-        val out = src.copy(Bitmap.Config.ARGB_8888, true)
-        val c = Canvas(out)
-        val s = out.width / 1200f
-        val H = out.height.toFloat()
-        val W = out.width.toFloat()
-
-        // A) bottom band (345 px tall, anchored to the bottom)
-        val bandH = 345f * s
-        val bandTop = H - bandH
-        c.drawRect(0f, bandTop, W, H, Paint().apply { color = 0x80000000.toInt() })
-
-        // B) map thumbnail 285x285, flush left, top of band
-        val mapSize = 285f * s
-        val mapRect = RectF(0f, bandTop, mapSize, bandTop + mapSize)
-        val currentSnapshot = d.mapBitmap ?: generateFallbackMapBitmap(d.lat, d.lng)
-        c.drawBitmap(currentSnapshot, null, mapRect, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
-
-        // Center red pin on map (about 40 px tall, color #E53935)
-        val pinCenterX = mapSize / 2f
-        val pinCenterY = bandTop + mapSize / 2f
-        val pinHeight = 40f * s
-        val pinWidth = pinHeight * 0.75f
-        val pinRadius = pinWidth / 2f
-        val pinTipY = pinCenterY + pinHeight * 0.40f
-        val headCenterY = pinTipY - pinHeight + pinRadius
-
-        val pinPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#E53935")
-            style = Paint.Style.FILL
-        }
-        val pinShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(90, 0, 0, 0)
-        }
-        c.drawOval(
-            RectF(pinCenterX - pinRadius * 0.7f, pinTipY - pinRadius * 0.15f, pinCenterX + pinRadius * 0.7f, pinTipY + pinRadius * 0.35f),
-            pinShadowPaint
-        )
-        val pinPath = Path().apply {
-            moveTo(pinCenterX, pinTipY)
-            cubicTo(
-                pinCenterX + pinRadius * 0.9f, pinTipY - pinHeight * 0.35f,
-                pinCenterX + pinRadius, headCenterY + pinRadius * 0.5f,
-                pinCenterX + pinRadius, headCenterY
-            )
-            arcTo(
-                RectF(pinCenterX - pinRadius, headCenterY - pinRadius, pinCenterX + pinRadius, headCenterY + pinRadius),
-                0f, -180f, false
-            )
-            cubicTo(
-                pinCenterX - pinRadius, headCenterY + pinRadius * 0.5f,
-                pinCenterX - pinRadius * 0.9f, pinTipY - pinHeight * 0.35f,
-                pinCenterX, pinTipY
-            )
-            close()
-        }
-        c.drawPath(pinPath, pinPaint)
-        c.drawCircle(pinCenterX, headCenterY, pinRadius * 0.42f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
-
-        // Map attribution / logo: bottom-left with 12 px margin
-        if (mapAttribution.isNotBlank()) {
-            val attrPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE
-                textSize = 22f * s
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                setShadowLayer(3f * s, 1f * s, 1f * s, Color.argb(180, 0, 0, 0))
-            }
-            c.drawText(mapAttribution, 12f * s, bandTop + mapSize - 12f * s, attrPaint)
-        }
-
-        // C) text block
-        val shadow = { p: TextPaint -> p.setShadowLayer(2f * s, 1f * s, 1f * s, 0x66000000) }
-        val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE; textSize = 54f * s
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); shadow(this)
-        }
-        val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE; textSize = 36f * s
-            typeface = Typeface.create("sans-serif", Typeface.NORMAL); shadow(this)
-        }
-        val x = 307f * s
-        val textW = (W - x - 20f * s).toInt().coerceAtLeast(10)
-        val y = bandTop + 75f * s                      // title baseline (1330 - 1255)
-        c.drawText(d.title, x, y, titlePaint)
-
-        // address (wraps, max 2 lines)
-        if (d.address.isNotBlank()) {
-            val layout = StaticLayout.Builder
-                .obtain(d.address, 0, d.address.length, bodyPaint, textW)
-                .setLineSpacing(0f, 1.1f).setMaxLines(2)
-                .setEllipsize(TextUtils.TruncateAt.END).build()
-            c.save()
-            c.translate(x, bandTop + 75f * s + 12f * s)    // top of address block
-            layout.draw(c)
-            c.restore()
-        }
-
-        val dateFmt = SimpleDateFormat("EEEE, dd/MM/yyyy hh:mm a 'GMT' xxx", Locale.ENGLISH)
-        dateFmt.timeZone = TimeZone.getDefault()
-        val gmt = dateFmt.format(d.time)
-        c.drawText("Lat ${"%.6f".format(Locale.US, d.lat)}° Long ${"%.5f".format(Locale.US, d.lng)}°",
-            x, bandTop + 217f * s, bodyPaint)
-        c.drawText(gmt, x, bandTop + 262f * s, bodyPaint)
-
-        // D) top-right badge "GPS Map Camera"
-        val bx1 = W; val bx0 = W - 232f * s
-        val by1 = bandTop; val by0 = bandTop - 55f * s
-        val path = Path().apply {
-            addRoundRect(RectF(bx0, by0, bx1, by1),
-                floatArrayOf(14f * s, 14f * s, 0f, 0f, 0f, 0f, 0f, 0f), Path.Direction.CW)
-        }
-        c.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x8C000000.toInt() })
-        d.badgeIcon?.let {
-            c.drawBitmap(it, null, RectF(bx0 + 12f * s, by0 + 10f * s,
-                bx0 + 46f * s, by0 + 44f * s), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
-        }
-        val badgeText = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE; textSize = 22f * s
-            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-        }
-        c.drawText("GPS Map Camera", bx0 + 54f * s, by0 + 36f * s, badgeText)
-
-        return out
-    }
-
-    /** Style 1: Preserved original floating dual box stamp */
-    private fun drawGpsStampStyle1(source: Bitmap): Bitmap {
-        val output = source.copy(Bitmap.Config.ARGB_8888, true)
-        val canvas = Canvas(output)
-
-        val w = output.width.toFloat()
-        val h = output.height.toFloat()
-
-        // Proportional spacing calibrated exactly to the reference photo
-        val marginX = w * 0.038f
-        val marginY = h * 0.032f
-        val gap = w * 0.024f
-        val baselineBottom = h - marginY
-
-        // Box 1: Square Map Box (1:1 ratio)
-        val mapSize = w * 0.285f
-        val mapRect = RectF(marginX, baselineBottom - mapSize, marginX + mapSize, baselineBottom)
-
-        // Box 2: Location and Info Box (Taller, sits beside the map box)
-        val infoLeft = marginX + mapSize + gap
-        val infoRight = w - marginX
-        val infoWidth = infoRight - infoLeft
-
-        // Corner radius for both boxes
-        val cornerRadius = w * 0.022f
-
-        // Internal padding of Info Box
-        val padX = infoWidth * 0.060f
-        val padY = infoWidth * 0.052f
-        val contentWidth = infoWidth - padX * 2
-
-        val titleSize = infoWidth * 0.066f
-        val bodySize = infoWidth * 0.043f
-
-        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = stampFontColor
-            textSize = titleSize
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setShadowLayer(2f, 0f, 1f, Color.argb(120, 0, 0, 0))
-        }
-
-        val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = stampFontColor
-            textSize = bodySize
-            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-            setShadowLayer(2f, 0f, 1f, Color.argb(120, 0, 0, 0))
-        }
-
-        fun ellipsizeText(text: String, paint: Paint, maxW: Float): String {
-            if (paint.measureText(text) <= maxW) return text
-            var t = text
-            while (t.isNotEmpty() && paint.measureText("$t…") > maxW) {
-                t = t.dropLast(1)
-            }
-            return if (t.isEmpty()) "" else "$t…"
-        }
-
-        // Prepare visible text lines
-        val linesToDraw = mutableListOf<Pair<String, Paint>>()
-        linesToDraw.add(Pair(stampTitle, titlePaint))
-        if (showAddressLine && stampAddress.isNotBlank()) {
-            linesToDraw.add(Pair(stampAddress, bodyPaint))
-        }
-        if (showCoordinates && stampCoords.isNotBlank()) {
-            linesToDraw.add(Pair(stampCoords, bodyPaint))
-        }
-        if (showDateTime && stampDate.isNotBlank()) {
-            linesToDraw.add(Pair(stampDate, bodyPaint))
-        }
-        linesToDraw.add(Pair("Note : Captured by GPS Map Camera", bodyPaint))
-
-        // Calculate height required for Info Box
-        val lineSpacing = bodySize * 0.32f
-        var totalTextHeight = titleSize
-        for (i in 1 until linesToDraw.size) {
-            totalTextHeight += lineSpacing + bodySize
-        }
-        val infoHeight = totalTextHeight + padY * 2
-        val infoRect = RectF(infoLeft, baselineBottom - infoHeight, infoRight, baselineBottom)
-
-        // Attached Top Badge: directly flush with location box (NO space between them)
-        val badgeHeight = infoWidth * 0.13f
-        val badgePaddingX = badgeHeight * 0.40f
-        val badgeBottom = infoRect.top // ZERO GAP: flush on top of location box
-        val badgeTop = badgeBottom - badgeHeight
-
-        val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = badgeHeight * 0.46f
-            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-            color = Color.WHITE
-        }
-        val badgeText = "GPS Map Camera"
-        val badgeTextWidth = badgePaint.measureText(badgeText)
-        val iconSize = badgeHeight * 0.62f
-        val iconGap = badgeHeight * 0.22f
-        val badgeWidth = badgePaddingX * 2 + iconSize + iconGap + badgeTextWidth
-        val badgeLeft = infoRect.right - badgeWidth
-        val badgeRight = infoRect.right
-        val badgeRect = RectF(badgeLeft, badgeTop, badgeRight, badgeBottom)
-        val badgeRadius = badgeHeight * 0.30f
-
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-
-        // Draw ONE unified box: Location Box body + flush Top Badge tab
-        paint.style = Paint.Style.FILL
-        paint.color = Color.argb(184, 21, 23, 27) // ~72% opacity dark charcoal
-        canvas.drawRoundRect(infoRect, cornerRadius, cornerRadius, paint)
-        val badgeTabPath = Path().apply {
-            addRoundRect(
-                badgeRect,
-                floatArrayOf(badgeRadius, badgeRadius, badgeRadius, badgeRadius, 0f, 0f, 0f, 0f),
-                Path.Direction.CW
-            )
-        }
-        canvas.drawPath(badgeTabPath, paint)
-
-        // Draw Camera Lens Logo inside badge (matching user's reference image 1)
-        val iconCenterX = badgeRect.left + badgePaddingX + iconSize / 2f
-        val iconCenterY = badgeRect.centerY()
-        val r = iconSize / 2f
-
-        // 1. Golden Yellow outer camera ring
-        paint.color = Color.rgb(255, 184, 0)
-        canvas.drawCircle(iconCenterX, iconCenterY, r, paint)
-
-        // 2. Slate blue-grey lens bezel
-        paint.color = Color.rgb(69, 77, 96)
-        canvas.drawCircle(iconCenterX, iconCenterY, r * 0.77f, paint)
-
-        // 3. Dark navy inner lens body
-        paint.color = Color.rgb(38, 42, 54)
-        canvas.drawCircle(iconCenterX, iconCenterY, r * 0.58f, paint)
-
-        // 4. Deep black center pupil/sensor
-        paint.color = Color.rgb(17, 19, 24)
-        canvas.drawCircle(iconCenterX, iconCenterY, r * 0.38f, paint)
-
-        // 5. Specular highlight dots
-        paint.color = Color.WHITE
-        canvas.drawCircle(iconCenterX + r * 0.22f, iconCenterY - r * 0.22f, r * 0.16f, paint)
-        canvas.drawCircle(iconCenterX + r * 0.38f, iconCenterY + r * 0.10f, r * 0.08f, paint)
-
-        // Draw badge text
-        val badgeTextBaseline = badgeRect.centerY() - (badgePaint.descent() + badgePaint.ascent()) / 2f
-        canvas.drawText(badgeText, badgeRect.left + badgePaddingX + iconSize + iconGap, badgeTextBaseline, badgePaint)
-
-        // Draw Box 1 (Map Box with rounded corners)
-        val mapClipPath = Path().apply {
-            addRoundRect(mapRect, cornerRadius, cornerRadius, Path.Direction.CW)
-        }
-        canvas.save()
-        canvas.clipPath(mapClipPath)
-        val currentSnapshot = mapSnapshot ?: generateFallbackMapBitmap(chosenLat, chosenLon)
-        canvas.drawBitmap(currentSnapshot, null, mapRect, paint)
-
-        // Draw center red pin on Map Box
-        val pinCenterX = mapRect.centerX()
-        val pinCenterY = mapRect.centerY()
-        val pinHeight = mapSize * 0.22f
-        val pinWidth = pinHeight * 0.75f
-        val pinRadius = pinWidth / 2f
-        val pinTipY = pinCenterY + pinHeight * 0.40f
-        val headCenterY = pinTipY - pinHeight + pinRadius
-
-        // Soft drop shadow beneath pin tip
-        paint.color = Color.argb(90, 0, 0, 0)
-        canvas.drawOval(
-            RectF(pinCenterX - pinRadius * 0.7f, pinTipY - pinRadius * 0.15f, pinCenterX + pinRadius * 0.7f, pinTipY + pinRadius * 0.35f),
-            paint
-        )
-
-        // Pin body
-        val pinPath = Path().apply {
-            moveTo(pinCenterX, pinTipY)
-            cubicTo(
-                pinCenterX + pinRadius * 0.9f, pinTipY - pinHeight * 0.35f,
-                pinCenterX + pinRadius, headCenterY + pinRadius * 0.5f,
-                pinCenterX + pinRadius, headCenterY
-            )
-            arcTo(
-                RectF(pinCenterX - pinRadius, headCenterY - pinRadius, pinCenterX + pinRadius, headCenterY + pinRadius),
-                0f, -180f, false
-            )
-            cubicTo(
-                pinCenterX - pinRadius, headCenterY + pinRadius * 0.5f,
-                pinCenterX - pinRadius * 0.9f, pinTipY - pinHeight * 0.35f,
-                pinCenterX, pinTipY
-            )
-            close()
-        }
-        paint.color = Color.rgb(234, 67, 53) // Red
-        paint.style = Paint.Style.FILL
-        canvas.drawPath(pinPath, paint)
-
-        // Pin inner white dot
-        paint.color = Color.WHITE
-        canvas.drawCircle(pinCenterX, headCenterY, pinRadius * 0.42f, paint)
-
-        // Map attribution at bottom-left of Map Box
-        if (mapAttribution.isNotBlank() && mapSnapshot != null) {
-            paint.color = Color.WHITE
-            paint.textSize = mapSize * 0.09f
-            paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            paint.setShadowLayer(3f, 1f, 1f, Color.argb(180, 0, 0, 0))
-            canvas.drawText(mapAttribution, mapRect.left + mapSize * 0.06f, mapRect.bottom - mapSize * 0.06f, paint)
-            paint.clearShadowLayer()
-        }
-        canvas.restore()
-
-        // Draw Text Lines in Box 2
-        var currentY = infoRect.top + padY + titleSize * 0.88f
-        for (i in linesToDraw.indices) {
-            val (text, p) = linesToDraw[i]
-            val truncated = ellipsizeText(text, p, contentWidth)
-            canvas.drawText(truncated, infoRect.left + padX, currentY, p)
-            if (i < linesToDraw.size - 1) {
-                val nextSize = linesToDraw[i + 1].second.textSize
-                currentY += nextSize + lineSpacing
-            }
-        }
-
-        return output
     }
 
     private fun saveStampedPhoto() {
@@ -1350,24 +1338,7 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT < 29 && ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
             storagePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE); return
         }
-        buildStampText()
-
-        val output: Bitmap = if (selectedStampStyle == STAMP_STYLE_BOTTOM_BAND) {
-            val scale = source.width / 1200f
-            val badgeBmp = getBadgeIconBitmap((68 * scale).toInt().coerceAtLeast(34))
-            val stampData = StampData(
-                title = stampTitle,
-                address = if (showAddressLine) stampAddress else "",
-                lat = chosenLat,
-                lng = chosenLon,
-                time = chosenDate.time,
-                mapBitmap = mapSnapshot ?: generateFallbackMapBitmap(chosenLat, chosenLon),
-                badgeIcon = badgeBmp
-            )
-            drawGpsStampStyle2(source, stampData)
-        } else {
-            drawGpsStampStyle1(source)
-        }
+        val output = StampRenderer.drawStampOnBitmap(this, source, buildCurrentStampConfig())
 
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, "GPS_Stamped_${System.currentTimeMillis()}.jpg")
@@ -1381,12 +1352,117 @@ class MainActivity : AppCompatActivity() {
                 output.compress(Bitmap.CompressFormat.JPEG, 95, stream!!)
             }
             toast("Stamped photo saved to Pictures/GPSMapCamera")
+            showSavedShareDialog(
+                title = "Photo Stamped & Saved",
+                message = "Saved to Pictures/GPSMapCamera",
+                uri = uri,
+                mimeType = "image/jpeg"
+            )
         } catch (e: Exception) { toast("Save failed: ${e.message}") }
+    }
+
+    private fun saveStampedVideo() {
+        val uri = videoUri ?: return toast("Record or select a video first.")
+        if (Build.VERSION.SDK_INT < 29 && ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            storagePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            return
+        }
+
+        // Release preview decoder so hardware video codec slots are free for stamping
+        releaseVideoPreviewPlayer()
+
+        val config = buildCurrentStampConfig()
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad / 2, pad, pad / 2)
+        }
+        val statusText = TextView(this).apply {
+            text = "Rendering GPS stamp onto video… 0%"
+            textSize = 14f
+        }
+        val progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = 0
+            isIndeterminate = false
+            val lp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = pad / 2 }
+            layoutParams = lp
+        }
+        container.addView(statusText)
+        container.addView(progressBar)
+
+        val progressDialog = AlertDialog.Builder(this)
+            .setTitle("Stamping Video")
+            .setView(container)
+            .setCancelable(false)
+            .setNegativeButton("Cancel") { _, _ ->
+                videoStampJob?.cancel()
+            }
+            .create()
+        progressDialog.show()
+
+        videoStampJob = lifecycleScope.launch {
+            try {
+                val savedUri = VideoStamper.stampAndSaveVideo(
+                    context = applicationContext,
+                    inputUri = uri,
+                    stampConfig = config
+                ) { pct ->
+                    runOnUiThread {
+                        progressBar.progress = pct
+                        statusText.text = "Rendering GPS stamp onto video… $pct%"
+                    }
+                }
+                progressDialog.dismiss()
+                if (currentMediaMode == MODE_VIDEO && videoSurface != null) {
+                    startVideoPreviewPlayer()
+                }
+                toast("Stamped video saved to Movies/GPSMapCamera")
+                showSavedShareDialog(
+                    title = "Video Stamped & Saved",
+                    message = "Saved to Movies/GPSMapCamera",
+                    uri = savedUri,
+                    mimeType = "video/mp4"
+                )
+            } catch (_: CancellationException) {
+                progressDialog.dismiss()
+                if (currentMediaMode == MODE_VIDEO && videoSurface != null) {
+                    startVideoPreviewPlayer()
+                }
+                toast("Video stamping cancelled.")
+            } catch (e: Exception) {
+                progressDialog.dismiss()
+                if (currentMediaMode == MODE_VIDEO && videoSurface != null) {
+                    startVideoPreviewPlayer()
+                }
+                toast("Video stamp failed: ${e.message}")
+            }
+        }
+    }
+
+    private fun showSavedShareDialog(title: String, message: String, uri: Uri, mimeType: String) {
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setNegativeButton("Done", null)
+            .setPositiveButton("Share") { _, _ ->
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = mimeType
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                startActivity(Intent.createChooser(shareIntent, "Share stamped media"))
+            }
+            .show()
     }
 
     private fun fetchMapSnapshot(lat: Double, lon: Double) {
         lifecycleScope.launch(Dispatchers.IO) {
-            val tile = downloadSatelliteMapTile(lat, lon) ?: generateFallbackMapBitmap(lat, lon).also { mapAttribution = "" }
+            val tile = downloadSatelliteMapTile(lat, lon)
+                ?: StampRenderer.generateFallbackMapBitmap().also { mapAttribution = "" }
             withContext(Dispatchers.Main) {
                 mapSnapshot = tile
                 updateStampViews()
@@ -1431,44 +1507,6 @@ class MainActivity : AppCompatActivity() {
         return null
     }
 
-    private fun generateFallbackMapBitmap(lat: Double, lon: Double): Bitmap {
-        val size = 256
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val c = Canvas(bmp)
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
-
-        p.color = Color.rgb(36, 44, 38)
-        c.drawRect(0f, 0f, size.toFloat(), size.toFloat(), p)
-
-        p.color = Color.rgb(46, 58, 48)
-        c.drawRect(20f, 15f, 110f, 120f, p)
-        c.drawRect(130f, 30f, 240f, 100f, p)
-        c.drawRect(15f, 140f, 125f, 245f, p)
-        c.drawRect(145f, 120f, 245f, 240f, p)
-
-        p.color = Color.rgb(75, 85, 78)
-        p.strokeWidth = 3f
-        p.style = Paint.Style.STROKE
-        c.drawLine(0f, 130f, 256f, 115f, p)
-        c.drawLine(125f, 0f, 135f, 256f, p)
-        p.style = Paint.Style.FILL
-
-        return bmp
-    }
-
-    private fun wrapText(value: String, paint: Paint, width: Float): List<String> {
-        val words = value.split(Regex("\\s+"))
-        val lines = mutableListOf<String>()
-        var line = ""
-        for (word in words) {
-            val next = if (line.isEmpty()) word else "$line $word"
-            if (paint.measureText(next) <= width || line.isEmpty()) line = next
-            else { lines.add(line); line = word }
-        }
-        if (line.isNotEmpty()) lines.add(line)
-        return lines
-    }
-
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -1481,19 +1519,31 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         mapView?.onResume()
+        if (currentMediaMode == MODE_VIDEO && videoUri != null && videoSurface != null) {
+            if (mediaPlayer == null) {
+                startVideoPreviewPlayer()
+            } else if (!isVideoPausedByUser) {
+                runCatching { mediaPlayer?.start() }
+                updateVideoPlayPauseIcon()
+            }
+        }
     }
 
     override fun onPause() {
         mapView?.onPause()
+        runCatching {
+            if (mediaPlayer?.isPlaying == true) {
+                mediaPlayer?.pause()
+            }
+        }
         super.onPause()
     }
+
     override fun onDestroy() {
-        // osmdroid MapView does not provide Google Maps-style onDestroy().
+        videoStampJob?.cancel()
+        releaseVideoPreviewPlayer()
+        recordedTempFile?.delete()
         mapView?.onDetach()
         super.onDestroy()
-    }
-
-    override fun onLowMemory() {
-        super.onLowMemory()
     }
 }

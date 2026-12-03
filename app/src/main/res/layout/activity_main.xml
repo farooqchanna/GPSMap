@@ -51,7 +51,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="1dp"
-                android:text="GPS Map • Timestamp • Geotag"
+                android:text="GPS Map • Photo &amp; Video Stamp"
                 android:textColor="@color/accent_blue_bright"
                 android:textSize="11.5sp"
                 android:fontFamily="sans-serif-medium" />
@@ -86,7 +86,7 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- ===================== Viewfinder Photo Preview Card ===================== -->
+    <!-- ===================== Viewfinder Photo & Video Preview Card ===================== -->
     <FrameLayout
         android:id="@+id/previewContainer"
         android:layout_width="match_parent"
@@ -105,6 +105,76 @@
             android:layout_height="match_parent"
             android:scaleType="centerCrop"
             android:contentDescription="Selected photo preview" />
+
+        <TextureView
+            android:id="@+id/videoTextureView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+
+        <!-- Floating Video Controls Bar -->
+        <LinearLayout
+            android:id="@+id/videoControlsBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="10dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_map_pill"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp">
+
+                <View
+                    android:layout_width="7dp"
+                    android:layout_height="7dp"
+                    android:background="@drawable/bg_round_icon"
+                    android:backgroundTint="#FF5252" />
+
+                <TextView
+                    android:id="@+id/videoInfoBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:text="VIDEO"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <ImageButton
+                android:id="@+id/videoPlayPauseButton"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_map_fab"
+                android:contentDescription="Play or pause video"
+                android:padding="9dp"
+                android:src="@drawable/ic_action_pause"
+                android:tint="#FFFFFF" />
+
+            <ImageButton
+                android:id="@+id/videoMuteButton"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_map_fab"
+                android:contentDescription="Mute or unmute video"
+                android:padding="9dp"
+                android:src="@drawable/ic_action_volume_on"
+                android:tint="#FFFFFF" />
+        </LinearLayout>
 
         <include
             android:id="@+id/stampPreview1"
@@ -139,6 +209,7 @@
                 android:alpha="0.85" />
 
             <TextView
+                android:id="@+id/emptyHintTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
@@ -148,6 +219,7 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/emptyHintSubtitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
@@ -172,7 +244,7 @@
         <com.google.android.material.tabs.TabLayout
             android:id="@+id/stampStyleTabLayout"
             android:layout_width="match_parent"
-            android:layout_height="42dp"
+            android:layout_height="40dp"
             android:padding="2dp"
             android:background="@drawable/bg_tab_pill_container"
             app:tabBackground="@drawable/bg_tab_pill_selector"
@@ -205,8 +277,32 @@
         android:background="@drawable/bg_bottom_bar"
         android:paddingStart="20dp"
         android:paddingEnd="20dp"
-        android:paddingTop="14dp"
+        android:paddingTop="10dp"
         android:paddingBottom="16dp">
+
+        <!-- Photo / Video Mode Switcher -->
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/mediaModeTabLayout"
+            android:layout_width="210dp"
+            android:layout_height="34dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="10dp"
+            android:padding="2dp"
+            android:background="@drawable/bg_tab_pill_container"
+            app:tabBackground="@drawable/bg_tab_pill_selector"
+            app:tabIndicatorHeight="0dp"
+            app:tabMode="fixed"
+            app:tabGravity="fill"
+            app:tabRippleColor="@null"
+            app:tabTextColor="@color/text_muted"
+            app:tabSelectedTextColor="#FFFFFF">
+
+            <com.google.android.material.tabs.TabItem
+                android:text="Photo" />
+
+            <com.google.android.material.tabs.TabItem
+                android:text="Video" />
+        </com.google.android.material.tabs.TabLayout>
 
         <!-- Camera Row: Gallery | SHUTTER | Stamp Options -->
         <LinearLayout
@@ -235,6 +331,7 @@
                     android:tint="@color/btn_text_light" />
 
                 <TextView
+                    android:id="@+id/galleryLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
@@ -256,13 +353,14 @@
                     android:layout_width="76dp"
                     android:layout_height="76dp"
                     android:background="@drawable/bg_shutter"
-                    android:contentDescription="Take photo"
+                    android:contentDescription="Take photo or record video"
                     android:padding="22dp"
                     android:scaleType="centerCrop"
                     android:src="@drawable/ic_action_camera"
                     android:tint="#FFFFFF" />
 
                 <TextView
+                    android:id="@+id/captureLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
@@ -308,8 +406,8 @@
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/saveButton"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_marginTop="12dp"
+            android:layout_height="54dp"
+            android:layout_marginTop="10dp"
             android:background="@drawable/bg_button_save"
             android:drawableStart="@drawable/ic_action_save"
             android:drawablePadding="10dp"

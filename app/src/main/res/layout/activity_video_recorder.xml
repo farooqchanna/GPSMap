@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000"
+    android:fitsSystemWindows="true">
+
+    <!-- Live Camera Viewfinder -->
+    <TextureView
+        android:id="@+id/recorderTextureView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Top Floating Controls -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="10dp">
+
+        <ImageButton
+            android:id="@+id/recorderCloseButton"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_map_fab"
+            android:contentDescription="Close video recorder"
+            android:padding="11dp"
+            android:src="@drawable/ic_action_close"
+            android:tint="#FFFFFF" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <!-- Recording Status / Timer Pill -->
+        <LinearLayout
+            android:id="@+id/recorderStatusPill"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_map_pill"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp">
+
+            <View
+                android:id="@+id/recorderDot"
+                android:layout_width="8dp"
+                android:layout_height="8dp"
+                android:background="@drawable/bg_round_icon"
+                android:backgroundTint="#FF3B30"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/recorderTimerText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="GPS VIDEO"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <ImageButton
+            android:id="@+id/recorderFlashButton"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_map_fab"
+            android:contentDescription="Toggle flash torch"
+            android:padding="11dp"
+            android:src="@drawable/ic_action_flash_off"
+            android:tint="#FFFFFF" />
+
+        <ImageButton
+            android:id="@+id/recorderFlipButton"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_map_fab"
+            android:contentDescription="Switch front or back camera"
+            android:padding="10dp"
+            android:src="@drawable/ic_action_flip_camera"
+            android:tint="#FFFFFF" />
+    </LinearLayout>
+
+    <!-- Bottom Overlay Area: Live GPS Stamp + Record Shutter Dock -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:orientation="vertical">
+
+        <!-- Live GPS Stamp Preview Over Camera -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <include
+                android:id="@+id/recorderStamp1"
+                layout="@layout/stamp_overlay"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+
+            <include
+                android:id="@+id/recorderStamp2"
+                layout="@layout/stamp_overlay_style2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <!-- Record Dock -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#CC0B0D12"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingTop="14dp"
+            android:paddingBottom="22dp">
+
+            <ImageButton
+                android:id="@+id/recorderShutterButton"
+                android:layout_width="76dp"
+                android:layout_height="76dp"
+                android:background="@drawable/bg_shutter_video"
+                android:contentDescription="Start or stop video recording"
+                android:padding="22dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_action_videocam"
+                android:tint="#FFFFFF" />
+
+            <TextView
+                android:id="@+id/recorderHintText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Tap to record video with GPS stamp"
+                android:textColor="@color/text_muted"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>
