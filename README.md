@@ -51,6 +51,23 @@ running Gradle daemon keeps the environment it was started with, so the key woul
 For the GitHub Actions build, add the repository secret `GOOGLE_MAPS_API_KEY`; the workflow already forwards
 it to Gradle.
 
+### Building on GitHub Actions
+
+1. Open the repo → **Settings** → **Secrets and variables** → **Actions** → **Secrets** tab → **New repository secret**.
+2. Name it `GOOGLE_MAPS_API_KEY` and paste the key as the value. (A *variable* of the same name does not work —
+   the workflow reads `secrets.*`.)
+3. Run the workflow again: **Actions** → **Build GPS Map Camera APK** → **Run workflow**, or push a commit.
+
+The workflow's `Provide Google Maps API key` step writes the secret into `local.properties` (the Gradle script
+already reads that file, so the key no longer depends on a Gradle daemon inheriting the environment) and
+**fails the build with a red annotation** when the secret is empty. A successful run logs
+`Google search key loaded (length 39).` during configuration.
+
+Artifacts from older runs never pick up a key added later — always download the artifact of the newest run.
+Each GitHub runner also creates its own debug signing key, so if Android refuses to update the old app,
+uninstall `GPS Map Camera` first. The current build is version **1.1** (versionCode 2); check
+Settings → Apps → GPS Map Camera to be sure the new APK is the one installed.
+
 ### Google Cloud requirements
 
 - Enable **Places API (New)** and/or **Geocoding API** for the project that owns the key (billing enabled).

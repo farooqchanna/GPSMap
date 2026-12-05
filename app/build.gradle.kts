@@ -45,10 +45,12 @@ fun resolveGoogleMapsApiKey(): String {
 
 val googleMapsApiKey: String = resolveGoogleMapsApiKey()
 
-if (googleMapsApiKey.isBlank()) {
+if (googleMapsApiKey.isNotBlank()) {
+    logger.lifecycle("Google search key loaded (length ${googleMapsApiKey.length}).")
+} else {
     logger.lifecycle(
-        "Google search key not found. Set the GOOGLE_MAPS_API_KEY environment variable " +
-            "(or googleMapsApiKey in local.properties) to enable the Google search tab."
+        "Google search key NOT found. Set GOOGLE_MAPS_API_KEY (repo secret in GitHub Actions, " +
+            "environment variable, or googleMapsApiKey in local.properties) and rebuild."
     )
 }
 
@@ -60,8 +62,8 @@ android {
         applicationId = "com.example.gpsmapcamera"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
 
         // Google location search (optional). Empty string = Google tab explains that it needs a key.
         val escapedKey = googleMapsApiKey.replace("\\", "\\\\").replace("\"", "\\\"")
