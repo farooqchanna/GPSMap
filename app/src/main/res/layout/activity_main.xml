@@ -7,7 +7,7 @@
     android:background="@color/bg_deep"
     android:fitsSystemWindows="true">
 
-    <!-- ===================== Modern Top Bar ===================== -->
+    <!-- ===================== Clean Top Bar ===================== -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -15,17 +15,17 @@
         android:gravity="center_vertical"
         android:paddingStart="18dp"
         android:paddingEnd="18dp"
-        android:paddingTop="14dp"
+        android:paddingTop="12dp"
         android:paddingBottom="10dp">
 
         <FrameLayout
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
             android:background="@drawable/bg_logo_ring">
 
             <ImageView
-                android:layout_width="26dp"
-                android:layout_height="26dp"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
                 android:layout_gravity="center"
                 android:contentDescription="@string/app_name"
                 android:src="@drawable/ic_gps_camera_lens_logo" />
@@ -43,29 +43,26 @@
                 android:layout_height="wrap_content"
                 android:text="@string/app_name"
                 android:textColor="@color/text_bright"
-                android:textSize="17sp"
+                android:textSize="16.5sp"
                 android:textStyle="bold"
                 android:letterSpacing="0.01" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:text="GPS Map • Photo &amp; Video Stamp"
-                android:textColor="@color/accent_blue_bright"
-                android:textSize="11.5sp"
+                android:text="Live Location • Timestamp"
+                android:textColor="@color/text_muted"
+                android:textSize="11sp"
                 android:fontFamily="sans-serif-medium" />
         </LinearLayout>
 
-        <!-- Status Chip -->
+        <!-- GPS Status Pill -->
         <LinearLayout
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="30dp"
             android:background="@drawable/bg_chip"
             android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:paddingTop="5dp"
-            android:paddingBottom="5dp"
+            android:paddingEnd="12dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -86,7 +83,7 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- ===================== Viewfinder Photo & Video Preview Card ===================== -->
+    <!-- ===================== Viewfinder Preview Card ===================== -->
     <FrameLayout
         android:id="@+id/previewContainer"
         android:layout_width="match_parent"
@@ -94,9 +91,9 @@
         android:layout_weight="1"
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
-        android:layout_marginTop="2dp"
         android:layout_marginBottom="10dp"
         android:background="@drawable/bg_preview_card"
+        android:clipToOutline="true"
         android:animateLayoutChanges="true">
 
         <ImageView
@@ -104,7 +101,8 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:scaleType="centerCrop"
-            android:contentDescription="Selected photo preview" />
+            android:contentDescription="Selected photo preview"
+            android:visibility="gone" />
 
         <TextureView
             android:id="@+id/videoTextureView"
@@ -118,9 +116,13 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="top"
+            android:background="@drawable/bg_top_scrim"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="10dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="18dp"
             android:visibility="gone">
 
             <LinearLayout
@@ -162,6 +164,7 @@
                 android:background="@drawable/bg_map_fab"
                 android:contentDescription="Play or pause video"
                 android:padding="9dp"
+                android:scaleType="fitCenter"
                 android:src="@drawable/ic_action_pause"
                 android:tint="#FFFFFF" />
 
@@ -172,6 +175,7 @@
                 android:background="@drawable/bg_map_fab"
                 android:contentDescription="Mute or unmute video"
                 android:padding="9dp"
+                android:scaleType="fitCenter"
                 android:src="@drawable/ic_action_volume_on"
                 android:tint="#FFFFFF" />
         </LinearLayout>
@@ -199,52 +203,85 @@
             android:layout_height="match_parent"
             android:gravity="center"
             android:orientation="vertical"
-            android:paddingStart="32dp"
-            android:paddingEnd="32dp">
+            android:paddingStart="28dp"
+            android:paddingEnd="28dp">
 
-            <ImageView
-                android:layout_width="80dp"
-                android:layout_height="80dp"
-                android:src="@drawable/ic_empty_state"
-                android:alpha="0.85" />
+            <FrameLayout
+                android:layout_width="96dp"
+                android:layout_height="96dp"
+                android:background="@drawable/bg_empty_halo">
+
+                <ImageView
+                    android:layout_width="54dp"
+                    android:layout_height="54dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_empty_state"
+                    android:alpha="0.95" />
+            </FrameLayout>
 
             <TextView
                 android:id="@+id/emptyHintTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="18dp"
                 android:text="Capture Your Moment"
                 android:textColor="@color/text_bright"
-                android:textSize="16sp"
+                android:textSize="17sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/emptyHintSubtitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="6dp"
                 android:gravity="center"
                 android:text="Take a photo or pick from gallery\nto add GPS location, map &amp; timestamp"
                 android:textColor="@color/text_muted"
                 android:textSize="13sp"
-                android:lineSpacingExtra="3dp" />
+                android:lineSpacingExtra="4dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_chip"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:text="1. Capture or pick   •   2. Customize &amp; save"
+                android:textColor="@color/accent_blue_bright"
+                android:textSize="11sp"
+                android:fontFamily="sans-serif-medium" />
         </LinearLayout>
     </FrameLayout>
 
-    <!-- ===================== Stamp Style Selector Segmented Pills ===================== -->
+    <!-- ===================== Stamp Style Bar (Shown when media is loaded) ===================== -->
     <LinearLayout
         android:id="@+id/stampStyleTabContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
-        android:layout_marginBottom="8dp">
+        android:layout_marginBottom="10dp"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="10dp"
+            android:text="Stamp"
+            android:textColor="@color/text_muted"
+            android:textSize="12sp"
+            android:fontFamily="sans-serif-medium" />
 
         <com.google.android.material.tabs.TabLayout
             android:id="@+id/stampStyleTabLayout"
-            android:layout_width="match_parent"
-            android:layout_height="40dp"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_weight="1"
             android:padding="2dp"
             android:background="@drawable/bg_tab_pill_container"
             app:tabBackground="@drawable/bg_tab_pill_selector"
@@ -256,18 +293,12 @@
             app:tabSelectedTextColor="#FFFFFF">
 
             <com.google.android.material.tabs.TabItem
-                android:text="Style 1: Dual Box" />
+                android:text="Dual Box" />
 
             <com.google.android.material.tabs.TabItem
-                android:text="Style 2: Bottom Band" />
+                android:text="Bottom Band" />
         </com.google.android.material.tabs.TabLayout>
     </LinearLayout>
-
-    <!-- Divider between stamp style selector and bottom dock -->
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/surface_stroke_soft" />
 
     <!-- ===================== Modern Bottom Camera Dock ===================== -->
     <LinearLayout
@@ -277,19 +308,20 @@
         android:background="@drawable/bg_bottom_bar"
         android:paddingStart="20dp"
         android:paddingEnd="20dp"
-        android:paddingTop="10dp"
-        android:paddingBottom="16dp">
+        android:paddingTop="12dp"
+        android:paddingBottom="16dp"
+        android:animateLayoutChanges="true">
 
         <!-- Photo / Video Mode Switcher -->
         <com.google.android.material.tabs.TabLayout
             android:id="@+id/mediaModeTabLayout"
-            android:layout_width="210dp"
+            android:layout_width="196dp"
             android:layout_height="34dp"
             android:layout_gravity="center_horizontal"
-            android:layout_marginBottom="10dp"
+            android:layout_marginBottom="14dp"
             android:padding="2dp"
             android:background="@drawable/bg_tab_pill_container"
-            app:tabBackground="@drawable/bg_tab_pill_selector"
+            app:tabBackground="@drawable/bg_mode_pill_selector"
             app:tabIndicatorHeight="0dp"
             app:tabMode="fixed"
             app:tabGravity="fill"
@@ -304,7 +336,7 @@
                 android:text="Video" />
         </com.google.android.material.tabs.TabLayout>
 
-        <!-- Camera Row: Gallery | SHUTTER | Stamp Options -->
+        <!-- Camera Row: Gallery | SHUTTER | Options -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -321,12 +353,12 @@
 
                 <ImageButton
                     android:id="@+id/galleryButton"
-                    android:layout_width="54dp"
-                    android:layout_height="54dp"
+                    android:layout_width="52dp"
+                    android:layout_height="52dp"
                     android:background="@drawable/bg_round_icon"
                     android:contentDescription="Choose from gallery"
-                    android:padding="14dp"
-                    android:scaleType="centerCrop"
+                    android:padding="13dp"
+                    android:scaleType="fitCenter"
                     android:src="@drawable/ic_action_gallery"
                     android:tint="@color/btn_text_light" />
 
@@ -334,13 +366,14 @@
                     android:id="@+id/galleryLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="5dp"
                     android:text="Gallery"
                     android:textColor="@color/text_muted"
-                    android:textSize="11.5sp" />
+                    android:textSize="11.5sp"
+                    android:fontFamily="sans-serif-medium" />
             </LinearLayout>
 
-            <!-- Shutter (Center Tactile Double Ring) -->
+            <!-- Shutter (Center Tactile Ring) -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -350,12 +383,12 @@
 
                 <ImageButton
                     android:id="@+id/captureButton"
-                    android:layout_width="76dp"
-                    android:layout_height="76dp"
+                    android:layout_width="72dp"
+                    android:layout_height="72dp"
                     android:background="@drawable/bg_shutter"
                     android:contentDescription="Take photo or record video"
-                    android:padding="22dp"
-                    android:scaleType="centerCrop"
+                    android:padding="20dp"
+                    android:scaleType="fitCenter"
                     android:src="@drawable/ic_action_camera"
                     android:tint="#FFFFFF" />
 
@@ -363,7 +396,7 @@
                     android:id="@+id/captureLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
+                    android:layout_marginTop="4dp"
                     android:text="Camera"
                     android:textColor="@color/text_bright"
                     android:textSize="12sp"
@@ -380,12 +413,12 @@
 
                 <ImageButton
                     android:id="@+id/configureButton"
-                    android:layout_width="54dp"
-                    android:layout_height="54dp"
+                    android:layout_width="52dp"
+                    android:layout_height="52dp"
                     android:background="@drawable/bg_round_icon"
                     android:contentDescription="Configure stamp"
                     android:enabled="false"
-                    android:padding="14dp"
+                    android:padding="13dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_action_tune"
                     android:tint="@color/btn_text_light" />
@@ -394,20 +427,21 @@
                     android:id="@+id/configureLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="5dp"
                     android:alpha="0.45"
                     android:text="Options"
                     android:textColor="@color/text_muted"
-                    android:textSize="11.5sp" />
+                    android:textSize="11.5sp"
+                    android:fontFamily="sans-serif-medium" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Save Button with Accent Glow -->
+        <!-- Primary Save & Share CTA (Shown when media is loaded) -->
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/saveButton"
             android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:layout_marginTop="10dp"
+            android:layout_height="52dp"
+            android:layout_marginTop="14dp"
             android:background="@drawable/bg_button_save"
             android:drawableStart="@drawable/ic_action_save"
             android:drawablePadding="10dp"
@@ -421,6 +455,7 @@
             android:letterSpacing="0.02"
             android:textAllCaps="false"
             android:stateListAnimator="@null"
-            android:enabled="false" />
+            android:enabled="false"
+            android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>

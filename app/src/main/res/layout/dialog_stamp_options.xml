@@ -4,6 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_bottom_sheet"
+    android:clipToOutline="true"
     android:orientation="vertical">
 
     <!-- Drag Handle Indicator -->
@@ -12,15 +13,15 @@
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
         android:layout_marginTop="12dp"
-        android:layout_marginBottom="8dp"
+        android:layout_marginBottom="6dp"
         android:background="@drawable/bg_drag_handle" />
 
     <!-- ============ Dialog Tabs ============ -->
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/dialogTabLayout"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:background="@color/bg_elevated"
+        android:layout_height="46dp"
+        android:background="@android:color/transparent"
         app:tabIndicatorColor="@color/accent_blue"
         app:tabIndicatorHeight="3dp"
         app:tabSelectedTextColor="@color/accent_blue_bright"
@@ -37,6 +38,11 @@
         <com.google.android.material.tabs.TabItem
             android:text="Date &amp; Details" />
     </com.google.android.material.tabs.TabLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/surface_stroke_soft" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -78,7 +84,7 @@
                             style="@style/BucketHeader"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="📍 LOCATION &amp; POSITION" />
+                            android:text="Location &amp; Position" />
 
                         <TextView
                             style="@style/BucketSubtitle"
@@ -243,7 +249,7 @@
                             style="@style/BucketHeader"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="🔗 EXTERNAL MAP SYNC" />
+                            android:text="External Map Sync" />
 
                         <TextView
                             style="@style/BucketSubtitle"
@@ -303,14 +309,14 @@
                     style="@style/BucketHeader"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="🎨 STAMP TEMPLATES" />
+                    android:text="Stamp Templates" />
 
                 <TextView
                     style="@style/BucketSubtitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Select the visual overlay layout for your photo" />
+                    android:text="Select the visual overlay layout for your photo or video" />
 
                 <!-- Style 1: Modern Dual Box -->
                 <FrameLayout
@@ -473,7 +479,7 @@
                             style="@style/BucketHeader"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="📅 DATE &amp; TIME" />
+                            android:text="Date &amp; Time" />
 
                         <TextView
                             style="@style/BucketSubtitle"
@@ -564,7 +570,7 @@
                             style="@style/BucketHeader"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="🎨 STAMP APPEARANCE &amp; SIZING" />
+                            android:text="Appearance &amp; Sizing" />
 
                         <TextView
                             style="@style/BucketSubtitle"
@@ -604,7 +610,9 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:max="22"
-                            android:progress="0" />
+                            android:progress="0"
+                            android:progressTint="@color/accent_blue"
+                            android:thumbTint="@color/accent_blue_bright" />
 
                         <!-- Map size slider -->
                         <LinearLayout
@@ -637,7 +645,9 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:max="110"
-                            android:progress="4" />
+                            android:progress="4"
+                            android:progressTint="@color/accent_blue"
+                            android:thumbTint="@color/accent_blue_bright" />
 
                         <!-- Font color spinner -->
                         <TextView
@@ -729,7 +739,7 @@
                             style="@style/BucketHeader"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="📋 METADATA DISPLAY FIELDS" />
+                            android:text="Metadata Fields" />
 
                         <TextView
                             style="@style/BucketSubtitle"
@@ -795,8 +805,11 @@
             android:layout_height="52dp"
             android:background="@drawable/bg_button_primary"
             android:drawableStart="@drawable/ic_action_save"
+            android:drawableTint="#FFFFFF"
             android:drawablePadding="10dp"
             android:gravity="center"
+            android:paddingStart="24dp"
+            android:paddingEnd="36dp"
             android:text="Apply Changes"
             android:textColor="@color/btn_text_light"
             android:textSize="14.5sp"

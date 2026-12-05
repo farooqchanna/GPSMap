@@ -108,6 +108,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var emptyHintSubtitle: TextView
     private lateinit var stampPreview1: View
     private lateinit var stampPreview2: View
+    private lateinit var stampStyleTabContainer: View
     private lateinit var stampStyleTabLayout: TabLayout
     private lateinit var mediaModeTabLayout: TabLayout
     private lateinit var captureButton: ImageButton
@@ -233,6 +234,7 @@ class MainActivity : AppCompatActivity() {
         emptyHintSubtitle = findViewById(R.id.emptyHintSubtitle)
         stampPreview1 = findViewById(R.id.stampPreview1)
         stampPreview2 = findViewById(R.id.stampPreview2)
+        stampStyleTabContainer = findViewById(R.id.stampStyleTabContainer)
         stampStyleTabLayout = findViewById(R.id.stampStyleTabLayout)
         mediaModeTabLayout = findViewById(R.id.mediaModeTabLayout)
         captureButton = findViewById(R.id.captureButton)
@@ -320,15 +322,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateMediaModeUi() {
+        val hasMedia: Boolean
         if (currentMediaMode == MODE_VIDEO) {
             photoPreview.visibility = View.GONE
             captureButton.setBackgroundResource(R.drawable.bg_shutter_video)
             captureButton.setImageResource(R.drawable.ic_action_videocam)
             captureLabel.text = "Record"
-            galleryLabel.text = "Video Gallery"
+            galleryLabel.text = "Videos"
             saveButton.text = "Save Stamped Video"
 
             val hasVideo = videoUri != null
+            hasMedia = hasVideo
             videoTextureView.visibility = if (hasVideo) View.VISIBLE else View.GONE
             videoControlsBar.visibility = if (hasVideo) View.VISIBLE else View.GONE
             emptyHint.visibility = if (hasVideo) View.GONE else View.VISIBLE
@@ -352,6 +356,7 @@ class MainActivity : AppCompatActivity() {
             saveButton.text = "Save & Share"
 
             val hasPhoto = photoBitmap != null
+            hasMedia = hasPhoto
             photoPreview.visibility = if (hasPhoto) View.VISIBLE else View.GONE
             emptyHint.visibility = if (hasPhoto) View.GONE else View.VISIBLE
             emptyHintTitle.text = "Capture Your Moment"
@@ -359,6 +364,8 @@ class MainActivity : AppCompatActivity() {
             setConfigureEnabled(hasPhoto)
             saveButton.isEnabled = hasPhoto
         }
+        stampStyleTabContainer.visibility = if (hasMedia) View.VISIBLE else View.GONE
+        saveButton.visibility = if (hasMedia) View.VISIBLE else View.GONE
         updateStampViews()
     }
 
