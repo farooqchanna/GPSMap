@@ -62,6 +62,7 @@ class MainActivity : AppCompatActivity() {
     companion object {
         const val STAMP_STYLE_DUAL_BOX = StampConfig.STAMP_STYLE_DUAL_BOX
         const val STAMP_STYLE_BOTTOM_BAND = StampConfig.STAMP_STYLE_BOTTOM_BAND
+        const val STAMP_STYLE_CLASSIC_CARD = StampConfig.STAMP_STYLE_CLASSIC_CARD
 
         const val MODE_PHOTO = 0
         const val MODE_VIDEO = 1
@@ -108,6 +109,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var emptyHintSubtitle: TextView
     private lateinit var stampPreview1: View
     private lateinit var stampPreview2: View
+    private lateinit var stampPreview3: View
     private lateinit var stampStyleTabContainer: View
     private lateinit var stampStyleTabLayout: TabLayout
     private lateinit var mediaModeTabLayout: TabLayout
@@ -234,6 +236,7 @@ class MainActivity : AppCompatActivity() {
         emptyHintSubtitle = findViewById(R.id.emptyHintSubtitle)
         stampPreview1 = findViewById(R.id.stampPreview1)
         stampPreview2 = findViewById(R.id.stampPreview2)
+        stampPreview3 = findViewById(R.id.stampPreview3)
         stampStyleTabContainer = findViewById(R.id.stampStyleTabContainer)
         stampStyleTabLayout = findViewById(R.id.stampStyleTabLayout)
         mediaModeTabLayout = findViewById(R.id.mediaModeTabLayout)
@@ -614,17 +617,27 @@ class MainActivity : AppCompatActivity() {
         // Setup style selection cards inside dialog
         val cardStyle1 = dialogView.findViewById<View>(R.id.cardStyle1)
         val cardStyle2 = dialogView.findViewById<View>(R.id.cardStyle2)
+        val cardStyle3 = dialogView.findViewById<View>(R.id.cardStyle3)
         val radioStyle1 = dialogView.findViewById<RadioButton>(R.id.radioStyle1)
         val radioStyle2 = dialogView.findViewById<RadioButton>(R.id.radioStyle2)
+        val radioStyle3 = dialogView.findViewById<RadioButton>(R.id.radioStyle3)
         val summaryView = dialogView.findViewById<TextView>(R.id.styleDescriptionSummary)
 
         fun refreshStyleUi() {
             val isStyle1 = selectedStampStyle == STAMP_STYLE_DUAL_BOX
+            val isStyle2 = selectedStampStyle == STAMP_STYLE_BOTTOM_BAND
+            val isStyle3 = selectedStampStyle == STAMP_STYLE_CLASSIC_CARD
             radioStyle1?.isChecked = isStyle1
-            radioStyle2?.isChecked = !isStyle1
+            radioStyle2?.isChecked = isStyle2
+            radioStyle3?.isChecked = isStyle3
             cardStyle1?.setBackgroundResource(if (isStyle1) R.drawable.bg_card_style_selected else R.drawable.bg_card_style_unselected)
-            cardStyle2?.setBackgroundResource(if (!isStyle1) R.drawable.bg_card_style_selected else R.drawable.bg_card_style_unselected)
-            summaryView?.text = if (isStyle1) "Active: Style 1 (Modern Dual Box)" else "Active: Style 2 (Classic Bottom Band)"
+            cardStyle2?.setBackgroundResource(if (isStyle2) R.drawable.bg_card_style_selected else R.drawable.bg_card_style_unselected)
+            cardStyle3?.setBackgroundResource(if (isStyle3) R.drawable.bg_card_style_selected else R.drawable.bg_card_style_unselected)
+            summaryView?.text = when (selectedStampStyle) {
+                STAMP_STYLE_BOTTOM_BAND -> "Active: Style 2 (Classic Bottom Band)"
+                STAMP_STYLE_CLASSIC_CARD -> "Active: Style 3 (Classic Card)"
+                else -> "Active: Style 1 (Modern Dual Box)"
+            }
             if (stampStyleTabLayout.selectedTabPosition != selectedStampStyle) {
                 stampStyleTabLayout.getTabAt(selectedStampStyle)?.select()
             }
@@ -638,6 +651,10 @@ class MainActivity : AppCompatActivity() {
         }
         cardStyle2?.setOnClickListener {
             selectedStampStyle = STAMP_STYLE_BOTTOM_BAND
+            refreshStyleUi()
+        }
+        cardStyle3?.setOnClickListener {
+            selectedStampStyle = STAMP_STYLE_CLASSIC_CARD
             refreshStyleUi()
         }
         val mapWidget = dialogView.findViewById<MapView>(R.id.locationMap)
@@ -1275,6 +1292,7 @@ class MainActivity : AppCompatActivity() {
         val isLoaded = if (currentMediaMode == MODE_VIDEO) videoUri != null else photoBitmap != null
         stampPreview1.visibility = if (isLoaded && selectedStampStyle == STAMP_STYLE_DUAL_BOX) View.VISIBLE else View.GONE
         stampPreview2.visibility = if (isLoaded && selectedStampStyle == STAMP_STYLE_BOTTOM_BAND) View.VISIBLE else View.GONE
+        stampPreview3.visibility = if (isLoaded && selectedStampStyle == STAMP_STYLE_CLASSIC_CARD) View.VISIBLE else View.GONE
 
         // Update Style 1 views
         stampPreview1.findViewById<TextView>(R.id.stampTitle)?.apply {
@@ -1338,6 +1356,29 @@ class MainActivity : AppCompatActivity() {
         }
         stampPreview2.findViewById<ImageView>(R.id.stampMap2)?.setImageBitmap(mapSnapshot)
         stampPreview2.findViewById<TextView>(R.id.stampMapCredit2)?.text = mapAttribution
+
+        // Update Style 3 views (Classic Card blueprint)
+        stampPreview3.findViewById<TextView>(R.id.stampTitle3)?.apply {
+            text = stampTitle
+            setTextColor(stampFontColor)
+        }
+        stampPreview3.findViewById<TextView>(R.id.stampAddress3)?.apply {
+            text = stampAddress
+            setTextColor(stampFontColor)
+            visibility = if (showAddressLine && stampAddress.isNotBlank()) View.VISIBLE else View.GONE
+        }
+        stampPreview3.findViewById<TextView>(R.id.stampCoordinates3)?.apply {
+            text = stampCoords
+            setTextColor(stampFontColor)
+            visibility = if (showCoordinates && stampCoords.isNotBlank()) View.VISIBLE else View.GONE
+        }
+        stampPreview3.findViewById<TextView>(R.id.stampDateTime3)?.apply {
+            text = stampDate
+            setTextColor(stampFontColor)
+            visibility = if (showDateTime && stampDate.isNotBlank()) View.VISIBLE else View.GONE
+        }
+        stampPreview3.findViewById<ImageView>(R.id.stampMapImage3)?.setImageBitmap(mapSnapshot)
+        stampPreview3.findViewById<TextView>(R.id.stampMapCredit3)?.text = mapAttribution
     }
 
     private fun saveStampedPhoto() {

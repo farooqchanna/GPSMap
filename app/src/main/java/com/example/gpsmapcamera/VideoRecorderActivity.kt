@@ -72,6 +72,7 @@ class VideoRecorderActivity : AppCompatActivity() {
     private lateinit var hintText: TextView
     private lateinit var stampView1: View
     private lateinit var stampView2: View
+    private lateinit var stampView3: View
 
     private var backgroundThread: HandlerThread? = null
     private var backgroundHandler: Handler? = null
@@ -138,6 +139,7 @@ class VideoRecorderActivity : AppCompatActivity() {
         hintText = findViewById(R.id.recorderHintText)
         stampView1 = findViewById(R.id.recorderStamp1)
         stampView2 = findViewById(R.id.recorderStamp2)
+        stampView3 = findViewById(R.id.recorderStamp3)
 
         useCurrentTime = intent.getBooleanExtra(EXTRA_USE_CURRENT_TIME, true)
         bindStampOverlay()
@@ -217,6 +219,7 @@ class VideoRecorderActivity : AppCompatActivity() {
 
         stampView1.visibility = if (style == StampConfig.STAMP_STYLE_DUAL_BOX) View.VISIBLE else View.GONE
         stampView2.visibility = if (style == StampConfig.STAMP_STYLE_BOTTOM_BAND) View.VISIBLE else View.GONE
+        stampView3.visibility = if (style == StampConfig.STAMP_STYLE_CLASSIC_CARD) View.VISIBLE else View.GONE
 
         val bodySize = fontSize * 0.64f
         stampView1.findViewById<TextView>(R.id.stampTitle)?.apply {
@@ -272,12 +275,35 @@ class VideoRecorderActivity : AppCompatActivity() {
         }
         stampView2.findViewById<ImageView>(R.id.stampMap2)?.setImageBitmap(mapBmp)
         stampView2.findViewById<TextView>(R.id.stampMapCredit2)?.text = attribution
+
+        stampView3.findViewById<TextView>(R.id.stampTitle3)?.apply {
+            text = title
+            setTextColor(fontColor)
+        }
+        stampView3.findViewById<TextView>(R.id.stampAddress3)?.apply {
+            text = address
+            setTextColor(fontColor)
+            visibility = if (showAddr && address.isNotBlank()) View.VISIBLE else View.GONE
+        }
+        stampView3.findViewById<TextView>(R.id.stampCoordinates3)?.apply {
+            text = coords
+            setTextColor(fontColor)
+            visibility = if (showCoords && coords.isNotBlank()) View.VISIBLE else View.GONE
+        }
+        stampView3.findViewById<TextView>(R.id.stampDateTime3)?.apply {
+            text = dateText
+            setTextColor(fontColor)
+            visibility = if (showDate && dateText.isNotBlank()) View.VISIBLE else View.GONE
+        }
+        stampView3.findViewById<ImageView>(R.id.stampMapImage3)?.setImageBitmap(mapBmp)
+        stampView3.findViewById<TextView>(R.id.stampMapCredit3)?.text = attribution
     }
 
     private fun updateLiveStampTime() {
         val nowStr = StampRenderer.formatDate(Date())
         stampView1.findViewById<TextView>(R.id.stampDateTime)?.text = nowStr
         stampView2.findViewById<TextView>(R.id.stampTime2)?.text = nowStr
+        stampView3.findViewById<TextView>(R.id.stampDateTime3)?.text = nowStr
     }
 
     private fun startBackgroundThread() {

@@ -39,6 +39,7 @@ data class StampConfig(
     companion object {
         const val STAMP_STYLE_DUAL_BOX = 0
         const val STAMP_STYLE_BOTTOM_BAND = 1
+        const val STAMP_STYLE_CLASSIC_CARD = 2
     }
 }
 
@@ -57,6 +58,17 @@ object StampRenderer {
         val c = Canvas(bmp)
         val d = ContextCompat.getDrawable(context, R.drawable.ic_gps_camera_lens_logo)
             ?: ContextCompat.getDrawable(context, R.drawable.ic_gps_badge_logo)
+        d?.setBounds(0, 0, safeSize, safeSize)
+        d?.draw(c)
+        return bmp
+    }
+
+    fun getTileBadgeIconBitmap(context: Context, sizePx: Int): Bitmap {
+        val safeSize = sizePx.coerceAtLeast(16)
+        val bmp = Bitmap.createBitmap(safeSize, safeSize, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val d = ContextCompat.getDrawable(context, R.drawable.ic_gps_camera_tile_logo)
+            ?: ContextCompat.getDrawable(context, R.drawable.ic_gps_camera_lens_logo)
         d?.setBounds(0, 0, safeSize, safeSize)
         d?.draw(c)
         return bmp
@@ -110,12 +122,20 @@ object StampRenderer {
         h: Float,
         config: StampConfig
     ) {
-        if (config.style == StampConfig.STAMP_STYLE_BOTTOM_BAND) {
-            val s = minOf(w / 1200f, (h * 0.30f) / 345f)
-            val badge = config.badgeIcon ?: getBadgeIconBitmap(context, (68f * s).toInt().coerceAtLeast(34))
-            drawStyle2OnCanvas(canvas, w, h, config.copy(badgeIcon = badge))
-        } else {
-            drawStyle1OnCanvas(canvas, w, h, config)
+        when (config.style) {
+            StampConfig.STAMP_STYLE_BOTTOM_BAND -> {
+                val s = minOf(w / 1200f, (h * 0.30f) / 345f)
+                val badge = config.badgeIcon ?: getBadgeIconBitmap(context, (68f * s).toInt().coerceAtLeast(34))
+                drawStyle2OnCanvas(canvas, w, h, config.copy(badgeIcon = badge))
+            }
+            StampConfig.STAMP_STYLE_CLASSIC_CARD -> {
+                val s = minOf(w / 1024f, (h * 0.30f) / 292f)
+                val badge = getTileBadgeIconBitmap(context, (26f * s).toInt().coerceAtLeast(24))
+                drawStyle3OnCanvas(canvas, w, h, config.copy(badgeIcon = badge))
+            }
+            else -> {
+                drawStyle1OnCanvas(canvas, w, h, config)
+            }
         }
     }
 
@@ -374,6 +394,196 @@ object StampRenderer {
             typeface = Typeface.create("sans-serif", Typeface.NORMAL)
         }
         c.drawText("GPS Map Camera", bx0 + 54f * s, by0 + 36f * s, badgeText)
+    }
+
+    /** Style 3: Equal-height dark card + square map + flush tile badge (exact 1024px blueprint) */
+    private fun drawStyle3OnCanvas(
+        canvas: Canvas,
+        w: Float,
+        h: Float,
+        config: StampConfig
+    ) {
+        val s = minOf(w / 1024f, (h * 0.30f) / 292f)
+
+        val marginX = 49f * s
+        val marginBottom = 21f * s
+        val gap = 21f * s
+        val baselineBottom = h - marginBottom
+
+        val mapSize = 245f * s
+        val mapRect = RectF(marginX, baselineBottom - mapSize, marginX + mapSize, baselineBottom)
+
+        val infoLeft = marginX + mapSize + gap
+        val infoRight = w - marginX
+        val infoWidth = (infoRight - infoLeft).coerceAtLeast(100f)
+        val cornerR = 11f * s
+
+        val padLeft = 22f * s
+        val padRight = 18f * s
+        val textW = (infoWidth - padLeft - padRight).toInt().coerceAtLeast(40)
+
+        val shadow = { p: TextPaint -> p.setShadowLayer(2f * s, 1f * s, 1f * s, 0x80000000.toInt()) }
+        val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = config.fontColor
+            textSize = 43.5f * s
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            shadow(this)
+        }
+        val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = config.fontColor
+            textSize = 28f * s
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            shadow(this)
+        }
+
+        val titleEllipsized = TextUtils.ellipsize(config.title, titlePaint, textW.toFloat(), TextUtils.TruncateAt.END).toString()
+        val titleFm = titlePaint.fontMetrics
+        val titleHeight = titleFm.descent - titleFm.ascent
+
+        val addrLayout = if (config.showAddress && config.address.isNotBlank()) {
+            StaticLayout.Builder
+                .obtain(config.address, 0, config.address.length, bodyPaint, textW)
+                .setLineSpacing(5f * s, 1.0f)
+                .setMaxLines(2)
+                .setEllipsize(TextUtils.TruncateAt.END)
+                .build()
+        } else null
+
+        val bodyFm = bodyPaint.fontMetrics
+        val bodyHeight = bodyFm.descent - bodyFm.ascent
+        val lineGap = 6f * s
+
+        val coordText = if (config.showCoordinates) {
+            val raw = config.coords.ifBlank {
+                "Lat ${"%.6f".format(Locale.US, config.lat)}° Long ${"%.5f".format(Locale.US, config.lon)}°"
+            }
+            TextUtils.ellipsize(raw, bodyPaint, textW.toFloat(), TextUtils.TruncateAt.END).toString()
+        } else ""
+
+        val dateText = if (config.showDateTime) {
+            val raw = config.dateText.ifBlank { formatDate(config.time) }
+            TextUtils.ellipsize(raw, bodyPaint, textW.toFloat(), TextUtils.TruncateAt.END).toString()
+        } else ""
+
+        var blockHeight = titleHeight
+        if (addrLayout != null) blockHeight += lineGap + addrLayout.height
+        if (coordText.isNotEmpty()) blockHeight += lineGap + bodyHeight
+        if (dateText.isNotEmpty()) blockHeight += lineGap + bodyHeight
+
+        val infoHeight = maxOf(mapSize, blockHeight + 48f * s)
+        val infoRect = RectF(infoLeft, baselineBottom - infoHeight, infoRight, baselineBottom)
+
+        // Draw Info Box (square top-right corner flush under badge)
+        val infoPath = Path().apply {
+            addRoundRect(
+                infoRect,
+                floatArrayOf(cornerR, cornerR, 0f, 0f, cornerR, cornerR, cornerR, cornerR),
+                Path.Direction.CW
+            )
+        }
+        canvas.drawPath(infoPath, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xA3000000.toInt() })
+
+        // Draw Top-Right Flush Badge ("GPS Map Camera" + square tile icon)
+        val badgeH = 47f * s
+        val badgePadX = 10f * s
+        val iconSize = 26f * s
+        val iconGap = 11f * s
+        val badgeText = "GPS Map Camera"
+        val badgePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = 18.2f * s
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        }
+        val badgeW = maxOf(204f * s, badgePadX * 2 + iconSize + iconGap + badgePaint.measureText(badgeText))
+        val badgeRect = RectF(infoRight - badgeW, infoRect.top - badgeH, infoRight, infoRect.top)
+        val badgeR = 9f * s
+        val badgePath = Path().apply {
+            addRoundRect(
+                badgeRect,
+                floatArrayOf(badgeR, badgeR, badgeR, badgeR, 0f, 0f, 0f, 0f),
+                Path.Direction.CW
+            )
+        }
+        canvas.drawPath(badgePath, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xB50C1016.toInt() })
+
+        config.badgeIcon?.let { icon ->
+            val ix = badgeRect.left + badgePadX
+            val iy = badgeRect.centerY() - iconSize / 2f
+            canvas.drawBitmap(
+                icon,
+                null,
+                RectF(ix, iy, ix + iconSize, iy + iconSize),
+                Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            )
+        }
+        val badgeTextBaseline = badgeRect.centerY() - (badgePaint.descent() + badgePaint.ascent()) / 2f
+        canvas.drawText(
+            badgeText,
+            badgeRect.left + badgePadX + iconSize + iconGap,
+            badgeTextBaseline,
+            badgePaint
+        )
+
+        // Draw Square Map Box
+        val mapClip = Path().apply { addRoundRect(mapRect, cornerR, cornerR, Path.Direction.CW) }
+        val bmpPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        canvas.save()
+        canvas.clipPath(mapClip)
+        val currentSnapshot = config.mapBitmap ?: generateFallbackMapBitmap()
+        canvas.drawBitmap(currentSnapshot, null, mapRect, bmpPaint)
+
+        // Blue heading/accuracy cone pointing to pin tip
+        val pinCenterX = mapRect.centerX()
+        val pinCenterY = mapRect.centerY()
+        val pinHeight = 50f * s
+        val pinTipY = pinCenterY + pinHeight * 0.40f
+        val conePath = Path().apply {
+            moveTo(pinCenterX, pinTipY)
+            lineTo(pinCenterX + 74f * s, mapRect.bottom)
+            lineTo(pinCenterX - 74f * s, mapRect.bottom)
+            close()
+        }
+        canvas.drawPath(conePath, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x593F51B5 })
+
+        drawCenterRedPin(canvas, pinCenterX, pinCenterY, pinHeight)
+
+        if (config.mapAttribution.isNotBlank() && config.mapBitmap != null) {
+            val attrPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                textSize = 20f * s
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                setShadowLayer(3f * s, 1f * s, 1f * s, Color.argb(180, 0, 0, 0))
+            }
+            canvas.drawText(config.mapAttribution, mapRect.left + 12f * s, mapRect.bottom - 12f * s, attrPaint)
+        }
+        canvas.restore()
+
+        // Draw Info Text Lines vertically centered in Info Box
+        val textX = infoLeft + padLeft
+        var curTop = infoRect.top + (infoHeight - blockHeight) / 2f
+
+        canvas.drawText(titleEllipsized, textX, curTop - titleFm.ascent, titlePaint)
+        curTop += titleHeight
+
+        if (addrLayout != null) {
+            curTop += lineGap
+            canvas.save()
+            canvas.translate(textX, curTop)
+            addrLayout.draw(canvas)
+            canvas.restore()
+            curTop += addrLayout.height
+        }
+
+        if (coordText.isNotEmpty()) {
+            curTop += lineGap
+            canvas.drawText(coordText, textX, curTop - bodyFm.ascent, bodyPaint)
+            curTop += bodyHeight
+        }
+
+        if (dateText.isNotEmpty()) {
+            curTop += lineGap
+            canvas.drawText(dateText, textX, curTop - bodyFm.ascent, bodyPaint)
+        }
     }
 
     private fun drawCenterRedPin(canvas: Canvas, pinCenterX: Float, pinCenterY: Float, pinHeight: Float) {

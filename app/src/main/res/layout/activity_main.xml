@@ -196,6 +196,14 @@
             android:layout_gravity="bottom"
             android:visibility="gone" />
 
+        <include
+            android:id="@+id/stampPreview3"
+            layout="@layout/stamp_overlay_style3"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:visibility="gone" />
+
         <!-- Clean Modern Empty State -->
         <LinearLayout
             android:id="@+id/emptyHint"
@@ -297,6 +305,9 @@
 
             <com.google.android.material.tabs.TabItem
                 android:text="Bottom Band" />
+
+            <com.google.android.material.tabs.TabItem
+                android:text="Classic Card" />
         </com.google.android.material.tabs.TabLayout>
     </LinearLayout>
 

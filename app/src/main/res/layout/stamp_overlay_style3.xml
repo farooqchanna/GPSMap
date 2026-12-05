@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/stampRootStyle3"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="bottom"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="10dp"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:background="@android:color/transparent">
+
+    <!-- Box 1: Square Satellite Map Box -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/stampMapCard3"
+        android:layout_width="86dp"
+        android:layout_height="86dp"
+        android:layout_gravity="bottom"
+        app:cardBackgroundColor="#212429"
+        app:cardCornerRadius="10dp"
+        app:cardElevation="0dp"
+        app:cardPreventCornerOverlap="false"
+        app:strokeWidth="0dp">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <ImageView
+                android:id="@+id/stampMapImage3"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="Satellite map thumbnail"
+                android:scaleType="centerCrop" />
+
+            <!-- Blue heading/accuracy cone below pin -->
+            <ImageView
+                android:layout_width="52dp"
+                android:layout_height="43dp"
+                android:layout_gravity="bottom|center_horizontal"
+                android:contentDescription="Location heading cone"
+                android:scaleType="fitXY"
+                android:src="@drawable/ic_map_blue_cone" />
+
+            <!-- Centered red location pin -->
+            <ImageView
+                android:id="@+id/stampMapPin3"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:contentDescription="Location Pin"
+                android:src="@drawable/ic_red_pin" />
+
+            <!-- Map provider credit at bottom-left -->
+            <TextView
+                android:id="@+id/stampMapCredit3"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|start"
+                android:layout_marginStart="6dp"
+                android:layout_marginBottom="4dp"
+                android:fontFamily="sans-serif-bold"
+                android:shadowColor="#B3000000"
+                android:shadowDx="1"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:text=""
+                android:textColor="#FFFFFF"
+                android:textSize="8.5sp"
+                android:textStyle="bold" />
+        </FrameLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Right Container: Top-Right Flush Badge + Dark Info Card -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="7dp"
+        android:layout_weight="1"
+        android:layout_gravity="bottom"
+        android:orientation="vertical">
+
+        <!-- Flush Top-Right Badge with App Tile Icon -->
+        <LinearLayout
+            android:id="@+id/stampBadge3"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:background="@drawable/bg_stamp_badge_style3"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="6dp"
+            android:paddingTop="3dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="3dp">
+
+            <ImageView
+                android:layout_width="13dp"
+                android:layout_height="13dp"
+                android:contentDescription="GPS Map Camera Tile Icon"
+                android:src="@drawable/ic_gps_camera_tile_logo" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:fontFamily="sans-serif"
+                android:text="GPS Map Camera"
+                android:textColor="#FFFFFF"
+                android:textSize="9.5sp" />
+        </LinearLayout>
+
+        <!-- Equal-Height Dark Translucent Info Box -->
+        <LinearLayout
+            android:id="@+id/stampInfoBox3"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="86dp"
+            android:background="@drawable/bg_stamp_box_style3"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:paddingStart="10dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="6dp">
+
+            <!-- Line 1: Main Title + Country Flag -->
+            <TextView
+                android:id="@+id/stampTitle3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:shadowColor="#80000000"
+                android:shadowDx="1"
+                android:shadowDy="1"
+                android:shadowRadius="2"
+                android:singleLine="true"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp" />
+
+            <!-- Line 2-3: Plus code + detailed address (wraps, max 2 lines) -->
+            <TextView
+                android:id="@+id/stampAddress3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1.5dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif"
+                android:maxLines="2"
+                android:shadowColor="#80000000"
+                android:shadowDx="1"
+                android:shadowDy="1"
+                android:shadowRadius="2"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp" />
+
+            <!-- Line 4: Latitude and Longitude -->
+            <TextView
+                android:id="@+id/stampCoordinates3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1.5dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif"
+                android:shadowColor="#80000000"
+                android:shadowDx="1"
+                android:shadowDy="1"
+                android:shadowRadius="2"
+                android:singleLine="true"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp" />
+
+            <!-- Line 5: Day, Date, Time and GMT -->
+            <TextView
+                android:id="@+id/stampDateTime3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1.5dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif"
+                android:shadowColor="#80000000"
+                android:shadowDx="1"
+                android:shadowDy="1"
+                android:shadowRadius="2"
+                android:singleLine="true"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
