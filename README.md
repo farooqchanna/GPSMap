@@ -14,6 +14,7 @@ No `local.properties` API key entry is needed. Android Studio normally creates `
 ## Features
 - Take a photo with the device's camera or select one from the gallery.
 - View an OpenStreetMap map, tap to choose a location, or search an address (OpenStreetMap Nominatim).
+- Choose the address lookup source in **Options → Location → Search with**: `OSM / Esri` (default, unchanged) or `Google` (Places API New, with Geocoding API as fallback). Map tiles stay Esri satellite / OSM street either way.
 - Use the device's current GPS location (grant location permission when prompted).
 - Stamp location/address, coordinates, plus code, and selected date/time onto the photo.
 - Save the stamped JPEG to `Pictures/GPSMapCamera`.
@@ -24,9 +25,46 @@ No `local.properties` API key entry is needed. Android Studio normally creates `
 3. The app reads the shared link, sets the location and address, and returns to the options screen.
 Alternative: copy the link in Google Maps, then tap **Paste copied Google Maps link**.
 
+## Optional: Google location search (Places + Geocoding)
+
+The stamp options **Location** tab now has a **Search with** switch:
+
+| Tab | What the search pill does |
+|---|---|
+| `OSM / Esri` (default) | The original lookup: Nominatim → Photon → Android Geocoder. Nothing changed. |
+| `Google` | Places API (New) `places:searchText` first (businesses, landmarks, addresses), then the Geocoding API as a fallback if Places is unavailable. |
+
+The map itself is untouched: it still uses the Esri satellite / OSM street tiles, and
+**Search in Google Maps** + **Paste Copied Map Link** keep working exactly as before (no API key needed).
+
+### Where the key comes from
+
+`app/build.gradle.kts` bakes the key into `BuildConfig.GOOGLE_MAPS_API_KEY` at build time. Resolution order:
+
+1. Environment variable `GOOGLE_MAPS_API_KEY` (already set on this machine; `MAPS_API_KEY`, `GOOGLE_API_KEY`, `GOOGLE_PLACES_API_KEY` also accepted)
+2. Gradle property: `./gradlew assembleDebug -PgoogleMapsApiKey=...`
+3. `local.properties` (never committed): `GOOGLE_MAPS_API_KEY=...`
+
+After adding/changing the variable, restart Android Studio or run `./gradlew --stop` first — an already
+running Gradle daemon keeps the environment it was started with, so the key would otherwise stay empty.
+
+For the GitHub Actions build, add the repository secret `GOOGLE_MAPS_API_KEY`; the workflow already forwards
+it to Gradle.
+
+### Google Cloud requirements
+
+- Enable **Places API (New)** and/or **Geocoding API** for the project that owns the key (billing enabled).
+- The app calls these APIs over HTTPS from the phone, so the key must be allowed to make server-side calls.
+  A key with the "Android apps" application restriction (package name + SHA-1) is rejected for these calls —
+  use a key without that application restriction for this feature.
+- If a search fails, the toast shows Google's own error text (HTTP status / `REQUEST_DENIED` reason), which
+  tells you which API is missing or blocked.
+
+No Google Maps SDK is used, so no Maps SDK billing or map API key metadata is required.
+
 ## Notes
 - **Map "Access blocked" fix:** OpenStreetMap blocks tile requests that use a default or `com.example.*` user agent. The app now sends a proper `USER_AGENT` (see `MainActivity.companion`) and defaults to Esri satellite tiles, with a Street/Satellite toggle on the map. If you publish the app, change `USER_AGENT` to your real app name and contact URL/email.
 - Google Maps SDK itself cannot be used without a Google Maps API key. This project avoids that requirement by using OpenStreetMap instead.
-- Map tiles and address search need an internet connection. Address search and reverse lookup use OpenStreetMap Nominatim, with Photon and Android's Geocoder as fallbacks, so they work on devices without Google services. Coordinates and plus codes are generated locally.
+- Map tiles and address search need an internet connection. In the default search mode, address search and reverse lookup use OpenStreetMap Nominatim, with Photon and Android's Geocoder as fallbacks, so they work on devices without Google services. The optional Google search mode uses Google's Places/Geocoding APIs instead (see above). Coordinates and plus codes are generated locally.
 - OpenStreetMap data attribution is included. Respect the OpenStreetMap tile usage policy; for high-volume production use, configure an appropriate tile provider.
 - This source project has not been built in this environment because Android SDK/Gradle tooling is not installed here. Please run a build in Android Studio or CI and share any new error text if one appears.

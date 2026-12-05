@@ -67,6 +67,10 @@ class MainActivity : AppCompatActivity() {
         const val MODE_PHOTO = 0
         const val MODE_VIDEO = 1
 
+        /** Address lookup source for the search pill: existing OSM (Nominatim) or Google Places/Geocoding. */
+        const val SEARCH_OSM = 0
+        const val SEARCH_GOOGLE = 1
+
         /** A real, descriptive user agent. OSM tile servers reject generic / "com.example" ones. */
         const val USER_AGENT = "GPSMapCamera/1.0 (Android app; https://github.com/gpsmapcamera/app)"
 
@@ -97,6 +101,7 @@ class MainActivity : AppCompatActivity() {
     private var currentMediaMode = MODE_PHOTO
     private var selectedStampStyle = STAMP_STYLE_DUAL_BOX
     private var satelliteMap = true
+    private var searchProvider = SEARCH_OSM
 
     private lateinit var photoPreview: ImageView
     private lateinit var videoTextureView: TextureView
@@ -141,7 +146,17 @@ class MainActivity : AppCompatActivity() {
     private var optionsDialog: android.app.Dialog? = null
     private var geocodeJob: Job? = null
     private var mapAttribution = ""
-    private data class PlaceHit(val label: String, val lat: Double, val lon: Double)
+    /** Last error reported by a Google endpoint, so the search dialog can explain what went wrong. */
+    private var googleSearchError: String? = null
+    private data class PlaceHit(
+        val label: String,
+        val lat: Double,
+        val lon: Double,
+        /** Provider-supplied place name (Google). Null means "ask OSM reverse geocoding for a name". */
+        val displayName: String? = null,
+        /** Provider-supplied address line, used as-is when [displayName] is present. */
+        val detail: String? = null
+    )
     private var stampTitle = "Pahore, Sindh, Pakistan 🇵🇰"
     private var stampAddress = ""
     private var stampCoords = ""
@@ -755,20 +770,60 @@ class MainActivity : AppCompatActivity() {
         fun refreshDate() { dateSummary.text = StampRenderer.formatDate(chosenDate.time) }
         refreshDate()
         locationSummary.text = "$currentAddress\nLat $chosenLat, Long $chosenLon"
+        // Search source switch. Only the address/POI lookup changes; the map keeps using the Esri/OSM tiles.
+        val providerTabs = dialogView.findViewById<TabLayout>(R.id.searchProviderTabs)
+        val searchHint = dialogView.findViewById<TextView>(R.id.searchPlaceHint)
+        fun refreshSearchProviderUi() {
+            if (providerTabs.selectedTabPosition != searchProvider) {
+                providerTabs.getTabAt(searchProvider)?.select()
+            }
+            searchHint?.text = if (searchProvider == SEARCH_GOOGLE) {
+                "Search place or address… (Google)"
+            } else {
+                "Search place or address… (OSM)"
+            }
+        }
+        providerTabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab?) {
+                searchProvider = tab?.position ?: SEARCH_OSM
+                refreshSearchProviderUi()
+            }
+            override fun onTabUnselected(tab: TabLayout.Tab?) {}
+            override fun onTabReselected(tab: TabLayout.Tab?) {}
+        })
+        refreshSearchProviderUi()
+
         dialogView.findViewById<View>(R.id.searchPlaceButton).setOnClickListener {
+            val useGoogle = searchProvider == SEARCH_GOOGLE
             val input = EditText(this).apply { hint = "Place or address"; setSingleLine() }
-            AlertDialog.Builder(this).setTitle("Search address").setView(input)
+            AlertDialog.Builder(this)
+                .setTitle(if (useGoogle) "Search with Google" else "Search with OpenStreetMap")
+                .setView(input)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Search") { _, _ ->
                     val query = input.text.toString().trim()
-                    if (query.isNotBlank()) lifecycleScope.launch {
+                    if (query.isBlank()) return@setPositiveButton
+                    if (useGoogle && BuildConfig.GOOGLE_MAPS_API_KEY.isBlank()) {
+                        toast("Google search needs an API key. Set GOOGLE_MAPS_API_KEY, then rebuild the app.")
+                        return@setPositiveButton
+                    }
+                    lifecycleScope.launch {
                         toast("Searching…")
-                        val hits = withContext(Dispatchers.IO) { searchPlaces(query) }
+                        val hits = withContext(Dispatchers.IO) {
+                            if (useGoogle) searchPlacesGoogle(query) else searchPlaces(query)
+                        }
                         when {
-                            hits == null -> toast("Search failed. Check your internet connection and try again.")
+                            hits == null -> toast(
+                                if (useGoogle) {
+                                    "Google search failed: ${googleSearchError?.take(160) ?: "check your connection"}"
+                                } else {
+                                    "Search failed. Check your internet connection and try again."
+                                }
+                            )
                             hits.isEmpty() -> toast("Address not found. Try a more specific search.")
                             hits.size == 1 -> applySearchHit(mapWidget, hits[0])
-                            else -> AlertDialog.Builder(this@MainActivity).setTitle("Choose a result")
+                            else -> AlertDialog.Builder(this@MainActivity)
+                                .setTitle(if (useGoogle) "Google results" else "Choose a result")
                                 .setItems(hits.map { it.label }.toTypedArray()) { _, i -> applySearchHit(mapWidget, hits[i]) }
                                 .setNegativeButton("Cancel", null).show()
                         }
@@ -833,7 +888,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applySearchHit(widget: MapView, hit: PlaceHit) {
-        setLocation(hit.lat, hit.lon)
+        // Google hits carry their own name/address, so the stamp keeps Google's wording.
+        setLocation(hit.lat, hit.lon, hit.displayName, hit.detail)
         widget.controller.setZoom(16.0)
         widget.controller.setCenter(GeoPoint(hit.lat, hit.lon))
         addMapMarker(widget, hit.lat, hit.lon)
@@ -852,7 +908,12 @@ class MainActivity : AppCompatActivity() {
             .addOnFailureListener { toast("Could not get GPS location: ${it.message}") }
     }
 
-    private fun setLocation(lat: Double, lon: Double) {
+    private fun setLocation(
+        lat: Double,
+        lon: Double,
+        preferredName: String? = null,
+        preferredAddress: String? = null
+    ) {
         chosenLat = lat; chosenLon = lon
         mapView?.let {
             it.controller.animateTo(GeoPoint(lat, lon))
@@ -861,6 +922,15 @@ class MainActivity : AppCompatActivity() {
         fetchMapSnapshot(lat, lon)
         optionsDialog?.findViewById<TextView>(R.id.locationSummary)?.text = "Finding address…\nLat $lat, Long $lon"
         geocodeJob?.cancel()
+        // A Google result already knows its own name; do not let OSM reverse geocoding rename the place.
+        if (!preferredName.isNullOrBlank()) {
+            currentAddress = preferredName
+            addressLine = preferredAddress?.takeIf { it.isNotBlank() } ?: preferredName
+            optionsDialog?.findViewById<TextView>(R.id.locationSummary)?.text = "$currentAddress\nLat $lat, Long $lon"
+            buildStampText()
+            updateStampViews()
+            return
+        }
         geocodeJob = lifecycleScope.launch {
             val data = withContext(Dispatchers.IO) { reverseGeocode(lat, lon) }
             currentAddress = data.first
@@ -1168,6 +1238,131 @@ class MainActivity : AppCompatActivity() {
             val hits = list.orEmpty().map { PlaceHit(it.getAddressLine(0) ?: query, it.latitude, it.longitude) }
             if (hits.isNotEmpty()) return hits
         } catch (_: Exception) { }
+        return if (anySuccess) emptyList() else null
+    }
+
+    // ---------- Google location search (optional, uses BuildConfig.GOOGLE_MAPS_API_KEY) ----------
+
+    private fun httpPostJson(urlString: String, jsonBody: String, headers: Map<String, String>): String {
+        val conn = URL(urlString).openConnection() as HttpURLConnection
+        try {
+            conn.requestMethod = "POST"
+            conn.doOutput = true
+            conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            conn.setRequestProperty("User-Agent", USER_AGENT)
+            conn.setRequestProperty("Accept-Language", Locale.getDefault().toLanguageTag())
+            headers.forEach { (name, value) -> conn.setRequestProperty(name, value) }
+            conn.connectTimeout = 8000
+            conn.readTimeout = 8000
+            conn.outputStream.use { it.write(jsonBody.toByteArray(Charsets.UTF_8)) }
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                val details = conn.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                throw java.io.IOException("HTTP $code ${details.take(400)}".trim())
+            }
+            return conn.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    /**
+     * Google lookup: Places API (New) Text Search first (businesses + addresses), then the
+     * Geocoding API (addresses only) so a key with just one of those APIs enabled still works.
+     * Returns null when every Google endpoint failed, empty list when Google found nothing.
+     */
+    private fun searchPlacesGoogle(query: String): List<PlaceHit>? {
+        val key = BuildConfig.GOOGLE_MAPS_API_KEY.trim()
+        if (key.isEmpty()) {
+            googleSearchError = "no Google API key in this build"
+            return null
+        }
+        googleSearchError = null
+        var anySuccess = false
+
+        try {
+            val body = JSONObject().apply {
+                put("textQuery", query)
+                put("pageSize", 5)
+                put("languageCode", Locale.getDefault().language.ifBlank { "en" })
+                // Bias (not restrict) results around the location currently chosen in the sheet.
+                put("locationBias", JSONObject().apply {
+                    put("circle", JSONObject().apply {
+                        put("center", JSONObject().apply {
+                            put("latitude", chosenLat)
+                            put("longitude", chosenLon)
+                        })
+                        put("radius", 50_000.0)
+                    })
+                })
+            }.toString()
+            val raw = httpPostJson(
+                "https://places.googleapis.com/v1/places:searchText",
+                body,
+                mapOf(
+                    "X-Goog-Api-Key" to key,
+                    "X-Goog-FieldMask" to "places.displayName,places.formattedAddress,places.location"
+                )
+            )
+            anySuccess = true
+            val places = JSONObject(raw).optJSONArray("places") ?: JSONArray()
+            val hits = (0 until places.length()).mapNotNull { index ->
+                val place = places.optJSONObject(index) ?: return@mapNotNull null
+                val location = place.optJSONObject("location") ?: return@mapNotNull null
+                val lat = location.optDouble("latitude", Double.NaN)
+                val lon = location.optDouble("longitude", Double.NaN)
+                if (lat.isNaN() || lon.isNaN() || !validLatLon(lat, lon)) return@mapNotNull null
+                val name = place.optJSONObject("displayName")?.optString("text").orEmpty().trim()
+                val address = place.optString("formattedAddress").trim()
+                val label = when {
+                    name.isNotBlank() && address.isNotBlank() -> "$name • $address"
+                    name.isNotBlank() -> name
+                    else -> address
+                }
+                if (label.isBlank()) return@mapNotNull null
+                PlaceHit(
+                    label = label,
+                    lat = lat,
+                    lon = lon,
+                    displayName = name.takeIf { it.isNotBlank() },
+                    detail = address.takeIf { it.isNotBlank() }
+                )
+            }
+            if (hits.isNotEmpty()) return hits
+        } catch (e: Exception) {
+            googleSearchError = e.message
+        }
+
+        // Places answered but matched nothing: that is a real "not found", so do not spend a second call.
+        if (anySuccess) return emptyList()
+
+        try {
+            val language = Locale.getDefault().language.ifBlank { "en" }
+            val url = "https://maps.googleapis.com/maps/api/geocode/json?address=" +
+                URLEncoder.encode(query, "UTF-8") + "&language=$language&key=$key"
+            val json = JSONObject(httpGet(url))
+            when (val status = json.optString("status")) {
+                "OK" -> anySuccess = true
+                "ZERO_RESULTS" -> return emptyList()
+                else -> throw java.io.IOException("$status ${json.optString("error_message")}".trim())
+            }
+            val results = json.optJSONArray("results") ?: JSONArray()
+            return (0 until results.length()).take(5).mapNotNull { index ->
+                val row = results.optJSONObject(index) ?: return@mapNotNull null
+                val address = row.optString("formatted_address").trim()
+                val location = row.optJSONObject("geometry")?.optJSONObject("location")
+                    ?: return@mapNotNull null
+                val lat = location.optDouble("lat", Double.NaN)
+                val lon = location.optDouble("lng", Double.NaN)
+                if (address.isBlank() || lat.isNaN() || lon.isNaN() || !validLatLon(lat, lon)) {
+                    return@mapNotNull null
+                }
+                PlaceHit(address, lat, lon)
+            }
+        } catch (e: Exception) {
+            if (googleSearchError.isNullOrBlank()) googleSearchError = e.message
+        }
+
         return if (anySuccess) emptyList() else null
     }
 

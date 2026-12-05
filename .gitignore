@@ -1,0 +1,10 @@
+# Machine-specific files (never commit the Google API key)
+local.properties
+
+# Gradle / Android build output
+.gradle/
+build/
+app/build/
+.idea/
+*.iml
+.DS_Store

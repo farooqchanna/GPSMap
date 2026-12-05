@@ -1,6 +1,55 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+}
+
+/**
+ * Google Places / Geocoding key, baked into BuildConfig.GOOGLE_MAPS_API_KEY.
+ *
+ * Lookup order:
+ *  1. environment variables (GOOGLE_MAPS_API_KEY is the one already set on this machine)
+ *  2. Gradle property: -PgoogleMapsApiKey=... or googleMapsApiKey=... in gradle.properties
+ *  3. local.properties (never committed): GOOGLE_MAPS_API_KEY=...
+ *
+ * The key is only used for HTTPS search calls from MainActivity; map tiles stay on Esri/OSM.
+ */
+fun resolveGoogleMapsApiKey(): String {
+    val envNames = listOf(
+        "GOOGLE_MAPS_API_KEY",
+        "GOOGLE_MAP_API_KEY",
+        "GOOGLE_PLACES_API_KEY",
+        "MAPS_API_KEY",
+        "GOOGLE_API_KEY",
+        "GMAPS_API_KEY"
+    )
+    envNames.firstNotNullOfOrNull { name ->
+        System.getenv(name)?.trim()?.takeIf { it.isNotEmpty() }
+    }?.let { return it }
+
+    (project.findProperty("googleMapsApiKey") as? String)
+        ?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
+
+    val localPropertiesFile = rootProject.file("local.properties")
+    if (localPropertiesFile.exists()) {
+        val props = Properties()
+        localPropertiesFile.inputStream().use { props.load(it) }
+        listOf("GOOGLE_MAPS_API_KEY", "googleMapsApiKey", "google.maps.api.key")
+            .firstNotNullOfOrNull { name ->
+                props.getProperty(name)?.trim()?.takeIf { it.isNotEmpty() }
+            }?.let { return it }
+    }
+    return ""
+}
+
+val googleMapsApiKey: String = resolveGoogleMapsApiKey()
+
+if (googleMapsApiKey.isBlank()) {
+    logger.lifecycle(
+        "Google search key not found. Set the GOOGLE_MAPS_API_KEY environment variable " +
+            "(or googleMapsApiKey in local.properties) to enable the Google search tab."
+    )
 }
 
 android {
@@ -13,6 +62,10 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+
+        // Google location search (optional). Empty string = Google tab explains that it needs a key.
+        val escapedKey = googleMapsApiKey.replace("\\", "\\\\").replace("\"", "\\\"")
+        buildConfigField("String", "GOOGLE_MAPS_API_KEY", "\"$escapedKey\"")
     }
 
     compileOptions {

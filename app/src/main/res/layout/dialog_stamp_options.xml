@@ -136,11 +136,12 @@
                                         android:tint="@color/accent_blue_bright" />
 
                                     <TextView
+                                        android:id="@+id/searchPlaceHint"
                                         android:layout_width="0dp"
                                         android:layout_height="wrap_content"
                                         android:layout_weight="1"
                                         android:layout_marginStart="10dp"
-                                        android:text="Search place or address…"
+                                        android:text="Search place or address… (OSM)"
                                         android:textColor="@color/text_muted"
                                         android:textSize="13.5sp" />
                                 </LinearLayout>
@@ -220,6 +221,45 @@
                                 </LinearLayout>
                             </FrameLayout>
                         </com.google.android.material.card.MaterialCardView>
+
+                        <!-- Search source switch: existing OSM (Nominatim) lookup or Google Places/Geocoding.
+                             This only changes where the address/POI search goes; map tiles stay Esri/OSM. -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                style="@style/FieldLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Search with" />
+
+                            <com.google.android.material.tabs.TabLayout
+                                android:id="@+id/searchProviderTabs"
+                                android:layout_width="0dp"
+                                android:layout_height="34dp"
+                                android:layout_weight="1"
+                                android:layout_marginStart="10dp"
+                                android:background="@drawable/bg_tab_pill_container"
+                                android:padding="2dp"
+                                app:tabBackground="@drawable/bg_tab_pill_selector"
+                                app:tabGravity="fill"
+                                app:tabIndicatorHeight="0dp"
+                                app:tabMode="fixed"
+                                app:tabRippleColor="@null"
+                                app:tabSelectedTextColor="#FFFFFF"
+                                app:tabTextColor="@color/text_muted">
+
+                                <com.google.android.material.tabs.TabItem
+                                    android:text="OSM / Esri" />
+
+                                <com.google.android.material.tabs.TabItem
+                                    android:text="Google" />
+                            </com.google.android.material.tabs.TabLayout>
+                        </LinearLayout>
 
                         <!-- Location summary -->
                         <TextView
